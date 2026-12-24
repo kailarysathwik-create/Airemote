@@ -7,6 +7,8 @@
 
 Airemote is a gesture-based remote control prototype for Android and TV interfaces. It uses camera-based hand landmarks to recognize gestures, move a cursor, and map hand poses to actions. The repository also includes a browser demonstration and project information pages.
 
+**Live demo** [airemote.kpnstudios.com](https://airemote.kpnstudios.com)
+
 ## Project status
 
 - **Software demo** — A working demonstration is available in the repository.
@@ -64,7 +66,7 @@ The debug APK is written to `app/build/outputs/apk/debug/`. The app requires And
 
 ## Run the website
 
-Serve the `www` directory locally and open `http://localhost:8000`.
+Visit the [live demo](https://airemote.kpnstudios.com), or serve the `www` directory locally and open `http://localhost:8000`.
 
 ```sh
 python -m http.server 8000 --directory www
