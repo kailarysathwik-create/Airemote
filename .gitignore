@@ -6,6 +6,7 @@
 !/LICENSE
 !/CONTRIBUTING.md
 !/SECURITY.md
+!/tests/
 !/app/
 !/gradle/
 !/gradlew
@@ -33,6 +34,8 @@
 **/.vercel/
 **/.DS_Store
 **/Thumbs.db
+**/__pycache__/
+*.pyc
 
 # Personal website images and unused design exports
 /www/public/crew_pics/

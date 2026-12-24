@@ -22,3 +22,7 @@ Include the device and Android version, steps to reproduce, expected behavior, a
 - Improve accessibility and documentation through real device testing.
 
 Keep changes focused and include tests for behavior changes when practical.
+
+For browser changes, run `python -m unittest discover -s tests -v`. The [demo testing guide](.github/DEMO_TESTING.md) covers hands-on checks and feedback.
+
+Android dependency upgrades that require a newer Gradle, Android Gradle Plugin, or Kotlin version should be planned together. Review the temporary Dependabot exclusions when updating the toolchain, then rerun the Android build and tests before removing them.

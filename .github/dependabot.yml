@@ -5,8 +5,19 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # These upgrades need a coordinated Android toolchain migration.
+    ignore:
+      - dependency-name: "androidx.core:core*"
+        versions: [">= 1.20.0"]
+      - dependency-name: "androidx.room:*"
+        versions: [">= 2.8.0"]
+      - dependency-name: "org.jetbrains.kotlin.android"
+        versions: [">= 2.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]

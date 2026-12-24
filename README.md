@@ -32,6 +32,8 @@ The project was developed privately for about a year before its public GitHub re
 
 If you try the demo, you can share your experience through [GitHub Issues](https://github.com/kailarysathwik-create/Airemote/issues/new/choose). Please include your browser, device, and any reproducible observations. Avoid sharing camera images or personal information.
 
+The [demo testing guide](.github/DEMO_TESTING.md) includes a hands-on checklist. Run `python -m unittest discover -s tests -v` for offline browser asset checks.
+
 ## Project status
 
 - **Software demo** — A working demonstration is available in the repository.
