@@ -7,7 +7,24 @@
 
 Airemote is a gesture-based remote control prototype for Android and TV interfaces. It uses camera-based hand landmarks to recognize gestures, move a cursor, and map hand poses to actions. The repository also includes a browser demonstration and project information pages.
 
-**Live demo** [airemote.kpnstudios.com](https://airemote.kpnstudios.com)
+**[Try the live hand-tracking demo](https://airemote.kpnstudios.com)**
+
+## Project highlights
+
+- **Touch-free interaction** — Point to move the cursor and pinch to select in the browser demo.
+- **Hand tracking** — MediaPipe estimates 21 hand landmarks to support gesture recognition.
+- **Android development** — Kotlin, CameraX, and Jetpack Compose underpin the TV interface and settings.
+- **Custom camera concept** — A purpose-built webcam is planned as part of the startup. Its hardware prototype has yet to be built.
+- **Open development** — MIT-licensed project code, automated Android builds, unit tests, and contribution guidance are available here.
+
+## Try the demo
+
+1. Open the [live demo](https://airemote.kpnstudios.com) in a browser with a webcam.
+2. Go to the live gesture engine and select **Start Camera**.
+3. Allow camera access, then show your hand in good lighting.
+4. Point to move the cursor and pinch your thumb and index finger to select a tile.
+
+Camera access is optional. The browser may need internet access to load the tracking libraries.
 
 ## Project status
 
@@ -16,6 +33,13 @@ Airemote is a gesture-based remote control prototype for Android and TV interfac
 - **Purpose-built webcam** — The startup concept includes a custom camera designed for the Airemote experience. A hardware prototype has not yet been built. The current software uses available cameras for development and demonstration.
 
 The custom hardware is a planned part of the project. Its design and capabilities are still being developed.
+
+### Development priorities
+
+- Complete TV app navigation and validate gestures on physical Android TV devices.
+- Improve network pairing security and test it across devices.
+- Expand gesture regression tests and collect reproducible device feedback.
+- Explore a hardware prototype for the purpose-built webcam when resources allow.
 
 ## Features
 
@@ -63,6 +87,8 @@ On macOS or Linux
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/`. The app requires Android 7.0 or newer. Grant camera permission when prompted. Accessibility-based system actions require enabling the service in Android settings on a supported device.
+
+Successful push builds also provide a debug APK and unit test report as [GitHub Actions artifacts](https://github.com/kailarysathwik-create/Airemote/actions/workflows/android.yml). These artifacts are intended for testing.
 
 ## Run the website
 
