@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airemote — Control Any Screen.</title>
+  <link rel="icon" type="image/png" href="public/logo.png">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+    .font-vibes {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .font-elgina {
+      font-family: cursive, serif;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(130% 90% at 50% -10%, #2e1158 0%, #15072b 45%, #0a0314 100%);
+      color: #FFFFFF;
+      scroll-behavior: smooth;
+      min-height: 100vh;
+    }
+
+    /* CINEMATIC SUBTLE VIGNETTE */
+    .cinematic-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 50%, transparent 60%, rgba(6, 2, 13, 0.6) 100%);
+    }
+
+    /* PURE REFINED SKEUOMORPHISM — ZERO GLOW, TACTILE PHYSICAL DEPTH */
+    .sk-dark {
+      background: linear-gradient(168deg, #240e44 0%, #16082b 100%);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-top: 1px solid rgba(255,255,255,0.22);
+      box-shadow:
+        0 20px 50px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        inset 0 -1px 4px rgba(0,0,0,0.4);
+    }
+
+    .sk-raised {
+      background: linear-gradient(168deg, #2e1354 0%, #1c0a36 100%);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-top: 1px solid rgba(255,255,255,0.24);
+      box-shadow:
+        0 8px 24px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+
+    .sk-white {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5EDFF 100%);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-top: 1px solid rgba(255,255,255,0.95);
+      box-shadow:
+        0 8px 24px rgba(0,0,0,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.9),
+        inset 0 -1px 3px rgba(0,0,0,0.06);
+      color: #1A0A2E;
+    }
+
+    .sk-btn-purple {
+      background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-top: 1px solid rgba(255,255,255,0.4);
+      border-bottom: 1px solid rgba(0,0,0,0.35);
+      box-shadow:
+        0 6px 18px rgba(0,0,0,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.28);
+      color: #FFFFFF;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sk-btn-purple:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.35); }
+    .sk-btn-purple:active { transform: translateY(1px); box-shadow: inset 0 2px 8px rgba(0,0,0,0.6); }
+
+    .sk-btn-white {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EFE5FA 100%);
+      border: 1px solid rgba(0,0,0,0.1);
+      border-top: 1px solid rgba(255,255,255,0.95);
+      border-bottom: 1px solid rgba(0,0,0,0.15);
+      box-shadow:
+        0 4px 14px rgba(0,0,0,0.25),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+      color: #1A0A2E;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sk-btn-white:hover { transform: translateY(-1px); }
+    .sk-btn-white:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0,0,0,0.2); }
+
+    .sk-inset {
+      background: #0d041a;
+      border: 1px solid rgba(0,0,0,0.5);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.06);
+    }
+
+    .tv-tile {
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tv-tile.tv-hovered {
+      transform: translateY(-8px) scale(1.035);
+      border-color: rgba(255,255,255,0.7);
+      background: linear-gradient(168deg, #532396 0%, #2f105e 100%);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    /* LUXURY METALLIC SHIMMER FOR SAMSUNG SANS ITALIC */
+    @keyframes textShimmer {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .shimmer-role {
+      background: linear-gradient(
+        90deg,
+        #7C3AED 0%,
+        #A855F7 20%,
+        #FFFFFF 48%,
+        #EDE9FE 54%,
+        #A855F7 78%,
+        #7C3AED 100%
+      );
+      background-size: 200% 100%;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: textShimmer 3.2s ease-in-out infinite;
+      display: inline-block;
+      text-shadow: 0 0 16px rgba(168,85,247,0.3);
+    }
+
+    .gesture-indicator { transition: all 0.2s ease; }
+    .gesture-indicator.active { border-color: rgba(255,255,255,0.4) !important; }
+
+    /* Animated audio equalizer */
+    .eq-bar {
+      animation: eqBounce 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes eqBounce {
+      0% { height: 6px; }
+      100% { height: 28px; }
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0e041d; }
+    ::-webkit-scrollbar-thumb { background: #5B21B6; border-radius: 4px; }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+  <!-- Subtle Cinematic Vignette -->
+  <div class="cinematic-vignette"></div>
+
+  <!-- FLOATING STANDALONE NAV BAR (Not attached to walls) -->
+  <header class="fixed top-5 left-1/2 -translate-x-1/2 w-[92%] max-w-5xl z-50">
+    <nav class="px-6 py-3.5 rounded-2xl sk-dark border border-white/15 backdrop-blur-xl flex items-center justify-between shadow-2xl">
+      <a href="index.html" class="flex items-center space-x-3 text-white no-underline">
+        <img src="public/logo.png" alt="Airemote Logo" class="w-9 h-9 object-contain filter drop-shadow-md">
+        <span class="text-2xl tracking-wider text-white" style="font-family: cursive, serif; letter-spacing: 0.03em;">Airemote</span>
+      </a>
+      <div class="flex items-center space-x-3">
+        <a href="about.html" class="px-5 py-2 rounded-xl sk-btn-white text-xs font-bold tracking-widest uppercase hover:bg-white transition-all">
+          ABOUT US
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section id="hero" class="pt-36 pb-20 px-6 max-w-7xl mx-auto text-center relative z-10">
+    <div class="inline-flex items-center space-x-2 px-5 py-2 rounded-full sk-raised text-purple-200/80 text-[11px] font-bold uppercase tracking-[0.25em] mb-8 border border-white/10">
+      <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+      <span>Spatial Computing for Any Display</span>
+    </div>
+    <h1 class="text-7xl md:text-9xl tracking-tight text-white leading-none mb-6" style="font-family: cursive, serif; letter-spacing: 0.03em;">
+      Airemote<br>
+      <span class="text-purple-200/90 font-light text-5xl md:text-7xl block mt-2 font-vibes" style="font-family: 'Great Vibes', cursive; letter-spacing: normal;">Control Any Screen</span>
+    </h1>
+    <p class="max-w-3xl mx-auto text-lg md:text-xl text-white/65 leading-relaxed font-normal mb-10">
+      The world's first AI spatial screen-control platform. Point your finger in mid-air to move a laser-accurate Magic Cursor, pinch to select, and use micro-gestures at lap height — no physical remote needed.
+    </p>
+    <div class="flex justify-center mb-6">
+      <a href="#showcase" class="px-10 py-4.5 rounded-2xl sk-btn-purple font-bold text-base tracking-wide flex items-center space-x-2">
+        <span class="font-vibes text-2xl font-normal" style="font-family: 'Great Vibes', cursive;">try live hand tracking</span>
+        <span>↓</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- WHITE DIVIDER STRIP -->
+  <div class="max-w-6xl mx-auto px-6 relative z-10">
+    <div class="h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+  </div>
+
+  <!-- LIVE GESTURE ENGINE -->
+  <section id="showcase" class="py-24 px-6 max-w-7xl mx-auto">
+    <div class="text-center mb-16">
+      <h2 class="text-4xl md:text-6xl text-white mb-4" style="font-family: cursive, serif; letter-spacing: 0.03em;">
+        live gesture engine
+      </h2>
+      <p class="text-white/50 text-lg max-w-2xl mx-auto">
+        Allow camera access and show your hand. The 21-landmark AI engine detects your gestures in real time. Nothing is stored — anyone can try it.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left: Gesture Status Indicators -->
+      <div class="lg:col-span-4 space-y-2.5">
+        <div id="g-idle" class="gesture-indicator active p-3.5 rounded-2xl sk-white border-2 border-purple-400">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">STATUS</span>
+            <span id="g-idle-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 border border-purple-200 font-bold">WAITING</span>
+          </div>
+          <h3 class="text-sm font-bold text-[#1A0A2E]">Show Your Hand</h3>
+          <p class="text-xs text-[#1A0A2E]/60 mt-0.5">Open your palm towards the camera to start.</p>
+        </div>
+        <div id="g-palm" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 1</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/10 font-bold">WAKE</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Open Palm</h3>
+          <p class="text-xs text-white/40 mt-0.5">All five fingers extended — Air Mode activated.</p>
+        </div>
+        <div id="g-point" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 2</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/10 font-bold">POINTER</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Index Finger</h3>
+          <p class="text-xs text-white/40 mt-0.5">Magic Cursor active — glides smoothly across the TV.</p>
+        </div>
+        <div id="g-pinch" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 3</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/10 font-bold">CLICK</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Pinch Select</h3>
+          <p class="text-xs text-white/40 mt-0.5">Touch thumb and index together — launches the app!</p>
+        </div>
+        <div id="g-fist" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 4</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-white/60 border border-white/10 font-bold">2s HOLD</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Hold Closed Fist</h3>
+          <p class="text-xs text-white/40 mt-0.5">Hold a closed fist for 2s to exit back to the home grid.</p>
+        </div>
+        <div id="g-vsign" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 5</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">VOL +/- 5%</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Peace Sign Volume</h3>
+          <p class="text-xs text-white/40 mt-0.5">Palm forward (+5%) • Reverse hand (-5%) • Twist for dial.</p>
+        </div>
+        <div id="g-dial" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-white/50">GESTURE 6</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-300 border border-pink-500/30 font-bold">ROTARY DIAL</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">V-Sign + Wrist Twist</h3>
+          <p class="text-xs text-white/40 mt-0.5">Hold V-Sign and rotate wrist for continuous volume dial.</p>
+        </div>
+        <div id="g-standby" class="gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/80">STANDBY TOGGLE</span>
+            <span id="g-standby-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">5s PALM</span>
+          </div>
+          <h3 class="text-sm font-bold text-white">Standby Mode</h3>
+          <p class="text-xs text-white/40 mt-0.5">Show open palm steady for 5s to enter standby (pauses all actions). Show palm 5s again to wake!</p>
+        </div>
+      </div>
+
+      <!-- Right: Webcam + Canvas -->
+      <div class="lg:col-span-8">
+        <div class="sk-dark rounded-3xl p-5">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+            <span id="cam-badge" class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-white/60 text-xs font-mono font-bold">CAMERA OFFLINE</span>
+            <span id="cam-fps" class="text-xs font-mono text-white/30">FPS: -- | Latency: --</span>
+          </div>
+          <div class="relative w-full rounded-2xl sk-inset overflow-hidden" style="aspect-ratio: 4/3;">
+            <video id="webcamVideo" class="absolute inset-0 w-full h-full object-cover" style="transform: scaleX(-1);" playsinline autoplay muted></video>
+            <canvas id="handCanvas" class="absolute inset-0 w-full h-full" style="transform: scaleX(-1);"></canvas>
+            
+            <!-- Start Overlay -->
+            <div id="startOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-[#110620]/95 z-10">
+              <div class="w-20 h-20 rounded-2xl sk-btn-purple flex items-center justify-center mb-5 cursor-pointer" onclick="startCamera()">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              </div>
+              <h3 class="text-3xl text-white mb-2" style="font-family: cursive, serif; letter-spacing: 0.04em;">Start Camera</h3>
+              <p class="text-xl text-purple-200/80 max-w-md text-center font-vibes" style="font-family: 'Great Vibes', cursive; line-height: 1.35;">Grant camera access to experience live hand tracking. No data is stored — everything runs locally in your browser.</p>
+            </div>
+
+            <!-- Toast -->
+            <div id="gestureToast" class="absolute top-4 left-1/2 -translate-x-1/2 px-5 py-2 rounded-xl sk-white text-xs font-mono font-bold flex items-center space-x-2 opacity-0 z-20 transition-opacity duration-200">
+              <span class="w-2 h-2 rounded-full bg-purple-600"></span>
+              <span id="toastText" class="text-[#1A0A2E]">GESTURE DETECTED</span>
+            </div>
+
+            <!-- Standby Mode 5s Hold Progress HUD -->
+            <div id="standbyHoldProgressWrap" class="absolute top-4 right-4 flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-black/80 border border-amber-500/40 opacity-0 pointer-events-none transition-opacity duration-200 z-30">
+              <svg class="w-7 h-7 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.12)" stroke-width="8" fill="none" />
+                <circle id="standbyProgressCircle" cx="50" cy="50" r="42" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="264" stroke-dashoffset="264" style="transition: stroke-dashoffset 0.05s linear;" />
+              </svg>
+              <div class="flex flex-col">
+                <span id="standbyActionText" class="text-[9px] font-mono uppercase font-bold text-amber-300">STANDBY (HOLD)</span>
+                <span id="standbyCountdownText" class="text-xs font-mono font-black text-white">5.0s</span>
+              </div>
+            </div>
+
+            <!-- Standby Mode Active Overlay Banner -->
+            <div id="standbyActiveBanner" class="absolute inset-0 bg-[#0c0517]/85 backdrop-blur-sm flex flex-col items-center justify-center opacity-0 pointer-events-none transition-all duration-300 z-25 text-center px-6">
+              <div class="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 mb-3 shadow-[0_0_30px_rgba(245,158,11,0.25)]">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+              </div>
+              <h4 class="text-xl font-bold text-amber-200" style="font-family: cursive, serif; letter-spacing: 0.03em;">Airemote Standby Active</h4>
+              <p class="text-xs text-amber-100/70 max-w-sm mt-1">Actions & gestures paused. Show your palm steady for 5 seconds to wake up.</p>
+              <div class="mt-4 inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-[10px] font-mono text-amber-300 font-bold uppercase tracking-widest">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>STANDBY MODE</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-white/30 font-mono px-1">
+            <span>MediaPipe Hands | 21 Landmarks</span>
+            <span id="cam-status-bar">Waiting for camera...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHITE DIVIDER STRIP -->
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+  </div>
+
+  <!-- LIVE TV SIMULATOR -->
+  <section id="simulator" class="py-24 px-6 max-w-7xl mx-auto">
+    <div class="text-center mb-16">
+      <h2 class="text-4xl md:text-6xl text-white mb-4" style="font-family: cursive, serif; letter-spacing: 0.03em;">
+        Live TV Spatial Surface
+      </h2>
+      <p class="text-2xl max-w-2xl mx-auto text-purple-200/85 font-vibes" style="font-family: 'Great Vibes', cursive; line-height: 1.35;">
+        Hover your hand over any tile and pinch to launch it. Hold a closed fist or click Back to close!
+      </p>
+    </div>
+
+    <div class="sk-dark rounded-3xl p-6 max-w-5xl mx-auto">
+      <!-- TV Header: Clean, Sleek, Focused -->
+      <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+        <div class="flex items-center space-x-3">
+          <span id="tvLiveIndicator" class="w-3 h-3 rounded-full bg-purple-400"></span>
+          <span class="text-sm font-bold text-white/90 tracking-wider">Airemote TV Hub — 55" OLED Display</span>
+        </div>
+        <span class="text-xs font-mono text-white/40 px-3 py-1 rounded-lg sk-raised">SPATIAL SENSING ACTIVE</span>
+      </div>
+
+      <!-- TV Screen Viewport -->
+      <div id="tvScreen" class="relative w-full h-[400px] rounded-2xl sk-inset p-5 overflow-hidden cursor-crosshair" onmousemove="updateSimCursor(event)" onmouseleave="hideSimCursor()" onclick="handleTvScreenClick(event)">
+        
+        <!-- App Tiles Grid (Home View) -->
+        <div id="tvAppGrid" class="grid grid-cols-4 gap-4 h-full transition-opacity duration-200">
+          <div id="tile-netflix" class="tv-tile rounded-2xl sk-raised p-5 flex flex-col justify-end border border-white/10 hover:border-white/40 cursor-pointer" onclick="openApp('netflix')">
+            <span class="text-xs font-mono font-bold text-red-400 mb-1">NETFLIX</span>
+            <span class="text-base font-bold text-white">Stranger Things</span>
+            <span class="text-xs text-white/40 mt-1">Season 5 • S5:E1</span>
+            <div class="mt-3 text-[10px] font-mono px-2 py-1 rounded bg-white/10 text-white/70 w-max">PINCH TO OPEN</div>
+          </div>
+          <div id="tile-youtube" class="tv-tile rounded-2xl sk-raised p-5 flex flex-col justify-end border border-white/10 hover:border-white/40 cursor-pointer" onclick="openApp('youtube')">
+            <span class="text-xs font-mono font-bold text-red-400 mb-1">YOUTUBE</span>
+            <span class="text-base font-bold text-white">AI Spatial Tech</span>
+            <span class="text-xs text-white/40 mt-1">AirRemote Vision Engine</span>
+            <div class="mt-3 text-[10px] font-mono px-2 py-1 rounded bg-white/10 text-white/70 w-max">PINCH TO OPEN</div>
+          </div>
+          <div id="tile-prime" class="tv-tile rounded-2xl sk-raised p-5 flex flex-col justify-end border border-white/10 hover:border-white/40 cursor-pointer" onclick="openApp('prime')">
+            <span class="text-xs font-mono font-bold text-blue-400 mb-1">PRIME VIDEO</span>
+            <span class="text-base font-bold text-white">The Boys</span>
+            <span class="text-xs text-white/40 mt-1">Season 4 • UHD HDR</span>
+            <div class="mt-3 text-[10px] font-mono px-2 py-1 rounded bg-white/10 text-white/70 w-max">PINCH TO OPEN</div>
+          </div>
+          <div id="tile-spotify" class="tv-tile rounded-2xl sk-raised p-5 flex flex-col justify-end border border-white/10 hover:border-white/40 cursor-pointer" onclick="openApp('spotify')">
+            <span class="text-xs font-mono font-bold text-emerald-400 mb-1">SPOTIFY</span>
+            <span class="text-base font-bold text-white">Top Hits 2026</span>
+            <span class="text-xs text-white/40 mt-1">Spatial Audio Stream</span>
+            <div class="mt-3 text-[10px] font-mono px-2 py-1 rounded bg-white/10 text-white/70 w-max">PINCH TO OPEN</div>
+          </div>
+        </div>
+
+        <!-- App Viewer Modal (Opens on Pinch / Click) -->
+        <div id="tvAppModal" class="absolute inset-4 rounded-2xl sk-dark border border-white/20 p-6 flex flex-col justify-between opacity-0 pointer-events-none scale-95 transition-all duration-300 z-10 shadow-2xl">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <div class="flex items-center space-x-3">
+              <span id="modalAppTag" class="text-xs font-mono font-bold px-2.5 py-1 rounded bg-white/10 text-purple-300">APP</span>
+              <span id="modalAppTitle" class="text-lg font-bold text-white">Title</span>
+            </div>
+            <button id="modalCloseBtn" onclick="closeApp(event)" class="px-4 py-1.5 rounded-xl sk-btn-white text-xs font-bold flex items-center space-x-1.5 cursor-pointer hover:bg-white">
+              <span>← BACK TO HOME</span>
+            </button>
+          </div>
+
+          <!-- Dynamic Center Player Content -->
+          <div id="modalAppBody" class="my-auto py-2">
+            <!-- Injected via JavaScript -->
+          </div>
+
+          <!-- Bottom Spatial Control Bar -->
+          <div class="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-white/50 font-mono">
+            <div class="flex items-center space-x-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="modalStatusText">Spatial Playback Active</span>
+            </div>
+            <div>Pinch play button or hold closed fist to return</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Volume & Action HUD -->
+        <div id="tvVolumeHud" class="absolute top-4 left-1/2 -translate-x-1/2 flex items-center space-x-3 px-5 py-2.5 rounded-2xl bg-black/85 border border-purple-500/50 shadow-[0_0_25px_rgba(168,85,247,0.35)] backdrop-blur-md opacity-0 -translate-y-2 pointer-events-none transition-all duration-150 z-40">
+          <div id="tvVolumeIcon" class="w-7 h-7 rounded-lg bg-purple-600/30 border border-purple-400/40 flex items-center justify-center text-purple-300">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center space-x-2">
+              <span id="tvVolumeTitle" class="text-[10px] font-bold uppercase tracking-wider text-purple-200">Volume</span>
+              <span id="tvVolumePercent" class="text-xs font-mono font-black text-white">75%</span>
+            </div>
+            <div class="w-24 bg-white/10 h-1.5 rounded-full overflow-hidden mt-0.5">
+              <div id="tvVolumeBar" class="bg-gradient-to-r from-purple-500 to-pink-400 h-full w-3/4 rounded-full transition-all duration-100"></div>
+            </div>
+          </div>
+          <span id="tvVolumeBadge" class="text-[9px] font-mono text-purple-300 uppercase tracking-widest bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30 font-bold">THUMBS UP</span>
+        </div>
+
+        <!-- Magic Cursor Ring (Only visible when index finger is shown) -->
+        <div id="magicCursor" class="absolute w-10 h-10 rounded-full border-2 border-white/90 bg-white/20 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center z-30" style="left:50%;top:50%;opacity:0;transition:opacity 0.15s ease, transform 0.08s ease;">
+          <div class="w-2.5 h-2.5 rounded-full bg-white"></div>
+        </div>
+        <!-- Click Burst Effect -->
+        <div id="clickBurst" class="absolute w-16 h-16 rounded-full border-2 border-white/60 -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-0 z-20" style="left:50%;top:50%;transition:all 0.3s ease;"></div>
+        <!-- Compact Fist Hold Progress (Top-Right Corner) -->
+        <div id="fistHoldProgressWrap" class="absolute top-3 right-3 flex items-center space-x-2 px-3 py-2 rounded-xl bg-black/70 border border-purple-400/30 opacity-0 pointer-events-none transition-opacity duration-200 z-40">
+          <svg class="w-7 h-7 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.12)" stroke-width="8" fill="none" />
+            <circle id="fistProgressCircle" cx="50" cy="50" r="42" stroke="#C084FC" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="264" stroke-dashoffset="264" style="transition: stroke-dashoffset 0.05s linear;" />
+          </svg>
+          <span id="fistCountdownText" class="text-xs font-mono font-bold text-purple-200">2.0s</span>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between text-xs text-white/30 font-mono px-1">
+        <span>Input: <span id="tvInputMode">Mouse Fallback</span></span>
+        <span>Point: Aim • Pinch: Open • Thumbs Up/Down: Vol +/- 5% • Wrist Tilt: Rotary Dial • 2s Fist: Home</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="py-10 px-6 border-t border-white/10 text-center text-xs text-white/40">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-2.5">
+        <img src="public/logo.png" alt="Airemote" class="w-6 h-6 object-contain">
+        <span class="text-base text-white/90 tracking-wider" style="font-family: cursive, serif;">Airemote</span>
+        <span class="font-vibes text-lg text-purple-200/80" style="font-family: 'Great Vibes', cursive;">— Control Any Screen</span>
+      </div>
+      <div style="font-family: cursive, serif; letter-spacing: 0.05em;" class="text-sm text-white/80">
+        crafted by ✦ KPN Studios
+      </div>
+      <div class="flex items-center space-x-4">
+        <a href="about.html" class="text-purple-300 hover:text-white transition-colors underline font-medium">About Us</a>
+        <span>© 2026 Airemote Inc.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ========== APPLICATION STATE ==========
+    let cameraRunning = false;
+    let currentGesture = 'idle';
+    let frameCount = 0;
+    let lastFpsTime = performance.now();
+    let handLandmarks = null;
+    let lastHandActiveTime = 0;
+    let activeAppModal = null;
+    let isPlayingMedia = true;
+    let toastTimeout = null;
+
+    // Gesture State Machine
+    let isPinching = false;
+    let lastPinchTriggerTime = 0;
+    let lastHoveredTile = null;
+
+    // Volume & Rotary Dial Gesture States
+    let simVolumeLevel = 75;
+    let lastThumbsGestureTime = 0;
+    let thumbsGestureLatch = false;
+    let lastWristAngle = null;
+    let wristRotationAccumulator = 0;
+    let lastWristDialTime = 0;
+    let volumeHudTimeout = null;
+    let vSignGestureLatch = false;
+    let lastVSignGestureTime = 0;
+
+    // 2-Second Fist Hold Return Controller
+    let fistHoldStartTime = 0;
+    const FIST_HOLD_DURATION_MS = 2000;
+    let lastFistTickTime = 0;
+
+    // 5-Second Open Palm Standby Mode Controller
+    let isStandbyMode = false;
+    let palmHoldStartTime = 0;
+    const STANDBY_HOLD_DURATION_MS = 5000;
+    let lastPalmTickTime = 0;
+    let standbyCooldown = false;
+
+    // Cursor Physics (Exponential Moving Average)
+    let targetCursorX = 250, targetCursorY = 200;
+    let currentCursorX = 250, currentCursorY = 200;
+    let prevCursorX = 250, prevCursorY = 200; // dirty-check: skip DOM write if unchanged
+
+    // 60 FPS Interpolated Landmark Smoothing & Render Loop
+    let displayLandmarks = null;
+    let rawLandmarksTarget = null;
+    let isHandsSending = false;
+    let renderFrameCount = 0;
+    let lastRenderFpsTime = performance.now();
+    let lastCanvasSyncTime = 0; // throttle canvas size sync to once/sec
+    let lastTileHoverX = -999, lastTileHoverY = -999; // dirty-check tile hover
+
+    // ========== CACHED DOM REFERENCES (eliminates per-frame getElementById lag) ==========
+    const $camBadge = document.getElementById('cam-badge');
+    const $camStatusBar = document.getElementById('cam-status-bar');
+    const $camFps = document.getElementById('cam-fps');
+    const $tvScreen = document.getElementById('tvScreen');
+    const $tvInputMode = document.getElementById('tvInputMode');
+    const $tvLiveIndicator = document.getElementById('tvLiveIndicator');
+    const $magicCursor = document.getElementById('magicCursor');
+    const $clickBurst = document.getElementById('clickBurst');
+    const $fistWrap = document.getElementById('fistHoldProgressWrap');
+    const $fistCircle = document.getElementById('fistProgressCircle');
+    const $fistText = document.getElementById('fistCountdownText');
+    const $toastText = document.getElementById('toastText');
+    const $gestureToast = document.getElementById('gestureToast');
+    const $tvVolumeHud = document.getElementById('tvVolumeHud');
+    const $tvVolumePercent = document.getElementById('tvVolumePercent');
+    const $tvVolumeBar = document.getElementById('tvVolumeBar');
+    const $tvVolumeBadge = document.getElementById('tvVolumeBadge');
+
+    // Standby Mode HUD Elements
+    const $standbyWrap = document.getElementById('standbyHoldProgressWrap');
+    const $standbyCircle = document.getElementById('standbyProgressCircle');
+    const $standbyCountdown = document.getElementById('standbyCountdownText');
+    const $standbyActionText = document.getElementById('standbyActionText');
+    const $standbyBanner = document.getElementById('standbyActiveBanner');
+
+    // Cached Gesture Indicator Cards (avoids 8x getElementById per gesture change)
+    const $gestureCards = {
+      'g-idle': document.getElementById('g-idle'),
+      'g-palm': document.getElementById('g-palm'),
+      'g-point': document.getElementById('g-point'),
+      'g-pinch': document.getElementById('g-pinch'),
+      'g-fist': document.getElementById('g-fist'),
+      'g-vsign': document.getElementById('g-vsign'),
+      'g-dial': document.getElementById('g-dial'),
+      'g-standby': document.getElementById('g-standby')
+    };
+    const $gestureCardIds = Object.keys($gestureCards);
+
+    // ========== CINEMATIC PUNCHY SPATIAL SFX SYSTEM ==========
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGainNode = null;
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(5, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.12, audioCtx.currentTime);
+
+          masterGainNode = audioCtx.createGain();
+          masterGainNode.gain.setValueAtTime(0.95, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGainNode);
+          masterGainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch(e) {}
+    }
+
+    // 1. Punchy Pinch Click (Sub kick + snap)
+    function playClickSound() {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+
+        const subOsc = audioCtx.createOscillator();
+        const subGain = audioCtx.createGain();
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(160, t);
+        subOsc.frequency.exponentialRampToValueAtTime(38, t + 0.08);
+        subGain.gain.setValueAtTime(0.85, t);
+        subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+        subOsc.connect(subGain);
+        subGain.connect(masterCompressor);
+        subOsc.start(t);
+        subOsc.stop(t + 0.08);
+
+        const snapOsc = audioCtx.createOscillator();
+        const snapGain = audioCtx.createGain();
+        snapOsc.type = 'sine';
+        snapOsc.frequency.setValueAtTime(2200, t);
+        snapOsc.frequency.exponentialRampToValueAtTime(550, t + 0.045);
+        snapGain.gain.setValueAtTime(0.65, t);
+        snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+        snapOsc.connect(snapGain);
+        snapGain.connect(masterCompressor);
+        snapOsc.start(t);
+        snapOsc.stop(t + 0.045);
+      } catch(e) {}
+    }
+
+    // 2. Snappy Hover Tick
+    function playHoverSound() {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, t);
+        osc.frequency.exponentialRampToValueAtTime(950, t + 0.025);
+        gain.gain.setValueAtTime(0.35, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+        osc.connect(gain);
+        gain.connect(masterCompressor);
+        osc.start(t);
+        osc.stop(t + 0.025);
+      } catch(e) {}
+    }
+
+    // 3. Ascending Radar Tick (During 3s Hold)
+    function playHoldTickSound(multiplier = 1.0) {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const baseFreq = 480 * multiplier;
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, t + 0.06);
+        gain.gain.setValueAtTime(0.50, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(gain);
+        gain.connect(masterCompressor);
+        osc.start(t);
+        osc.stop(t + 0.06);
+      } catch(e) {}
+    }
+
+    // 4. Loud Punchy Return Boom
+    function playReturnBoomSound() {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+
+        const boomOsc = audioCtx.createOscillator();
+        const boomGain = audioCtx.createGain();
+        boomOsc.type = 'sine';
+        boomOsc.frequency.setValueAtTime(240, t);
+        boomOsc.frequency.exponentialRampToValueAtTime(32, t + 0.38);
+        boomGain.gain.setValueAtTime(0.95, t);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        boomOsc.connect(boomGain);
+        boomGain.connect(masterCompressor);
+        boomOsc.start(t);
+        boomOsc.stop(t + 0.38);
+
+        const overtone = audioCtx.createOscillator();
+        const overGain = audioCtx.createGain();
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(540, t);
+        overtone.frequency.exponentialRampToValueAtTime(100, t + 0.22);
+        overGain.gain.setValueAtTime(0.60, t);
+        overGain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        overtone.connect(overGain);
+        overGain.connect(masterCompressor);
+        overtone.start(t);
+        overtone.stop(t + 0.22);
+      } catch(e) {}
+    }
+
+    // 5. Cinematic App Launch Chord
+    function playAppOpenSound() {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t + idx * 0.035);
+          gain.gain.setValueAtTime(0.35, t + idx * 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.035 + 0.32);
+          osc.connect(gain);
+          gain.connect(masterCompressor);
+          osc.start(t + idx * 0.035);
+          osc.stop(t + idx * 0.035 + 0.35);
+        });
+      } catch(e) {}
+    }
+
+    // 6. Snappy Volume Step Synthesizer (Thumbs Up / Down)
+    function playVolumeStepSound(isUp) {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const startFreq = isUp ? 580 : 480;
+        const endFreq = isUp ? 880 : 320;
+        osc.frequency.setValueAtTime(startFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, t + 0.09);
+        gain.gain.setValueAtTime(0.4, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(gain);
+        gain.connect(masterCompressor);
+        osc.start(t);
+        osc.stop(t + 0.09);
+      } catch(e) {}
+    }
+
+    // 7. Rotary Dial Tick Synthesizer (Wrist Rotation)
+    function playDialTick(isClockwise) {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const t = Math.max(audioCtx.currentTime, 0.01) + 0.005;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const freq = isClockwise ? 1100 : 750;
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.6, t + 0.025);
+        gain.gain.setValueAtTime(0.25, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+        osc.connect(gain);
+        gain.connect(masterCompressor);
+        osc.start(t);
+        osc.stop(t + 0.025);
+      } catch(e) {}
+    }
+
+    // Dynamic Volume Adjustment & TV Simulator HUD Sync
+    function adjustSimVolume(delta, subtitle) {
+      simVolumeLevel = Math.max(0, Math.min(100, simVolumeLevel + delta));
+
+      if ($tvVolumePercent) $tvVolumePercent.innerText = `${simVolumeLevel}%`;
+      if ($tvVolumeBar) $tvVolumeBar.style.width = `${simVolumeLevel}%`;
+      if ($tvVolumeBadge && subtitle) $tvVolumeBadge.innerText = subtitle;
+
+      if ($tvVolumeHud) {
+        $tvVolumeHud.classList.remove('opacity-0', '-translate-y-2');
+        $tvVolumeHud.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(volumeHudTimeout);
+        volumeHudTimeout = setTimeout(() => {
+          $tvVolumeHud.classList.remove('opacity-100', 'translate-y-0');
+          $tvVolumeHud.classList.add('opacity-0', '-translate-y-2');
+        }, 1400);
+      }
+
+      // Update active app modal volume if open (uses cached refs, refreshed in openApp)
+      if (cachedModalVolText && cachedModalVolText.innerText.includes('VOLUME')) {
+        cachedModalVolText.innerText = `SPATIAL VOLUME: ${simVolumeLevel}%`;
+      }
+      if (cachedModalVolBar) {
+        cachedModalVolBar.style.width = `${simVolumeLevel}%`;
+      }
+    }
+    let cachedModalVolText = null;
+    let cachedModalVolBar = null;
+
+    // Progressive Fist Hold Logic (2.0 Seconds Hold-to-Return)
+    function handleFistHold(isClosedFist, now) {
+      const wrap = $fistWrap;
+      const circle = $fistCircle;
+      const text = $fistText;
+
+      if (isClosedFist) {
+        if (!fistHoldStartTime) {
+          fistHoldStartTime = now;
+          lastFistTickTime = now;
+          playHoldTickSound(0.5);
+        }
+
+        const elapsed = now - fistHoldStartTime;
+        const progress = Math.min(1, elapsed / FIST_HOLD_DURATION_MS);
+        const remaining = Math.max(0, (FIST_HOLD_DURATION_MS - elapsed) / 1000);
+
+        if (wrap) {
+          wrap.classList.remove('opacity-0', 'pointer-events-none');
+          wrap.classList.add('opacity-100');
+        }
+        if (circle) {
+          circle.style.strokeDashoffset = (264 * (1 - progress)).toFixed(1);
+        }
+        if (text) {
+          text.innerText = remaining.toFixed(1) + 's';
+        }
+
+        if (now - lastFistTickTime > 280) {
+          playHoldTickSound(0.5 + progress * 0.8);
+          lastFistTickTime = now;
+        }
+
+        if (progress >= 1) {
+          playReturnBoomSound();
+          if (activeAppModal) {
+            closeApp();
+          } else {
+            if ($gestureToast) {
+              $toastText.innerText = 'RETURNED TO HOME';
+              $gestureToast.style.opacity = '1';
+              setTimeout(() => { $gestureToast.style.opacity = '0'; }, 1500);
+            }
+          }
+          resetFistHold();
+        }
+      } else {
+        if (fistHoldStartTime > 0) {
+          resetFistHold();
+        }
+      }
+    }
+
+    function resetFistHold() {
+      fistHoldStartTime = 0;
+      if ($fistWrap) {
+        $fistWrap.classList.remove('opacity-100');
+        $fistWrap.classList.add('opacity-0', 'pointer-events-none');
+      }
+      if ($fistCircle) {
+        $fistCircle.style.strokeDashoffset = '264';
+      }
+      if ($fistText) {
+        $fistText.innerText = '2.0s';
+      }
+    }
+
+    // 5-Second Open Palm Standby Mode Logic
+    function handlePalmStandbyHold(isOpenPalm, now) {
+      const wrap = $standbyWrap;
+      const circle = $standbyCircle;
+      const text = $standbyCountdown;
+      const actionText = $standbyActionText;
+
+      if (isOpenPalm && !standbyCooldown) {
+        if (!palmHoldStartTime) {
+          palmHoldStartTime = now;
+          lastPalmTickTime = now;
+          playHoldTickSound(0.4);
+        }
+
+        const elapsed = now - palmHoldStartTime;
+        const progress = Math.min(1, elapsed / STANDBY_HOLD_DURATION_MS);
+        const remaining = Math.max(0, (STANDBY_HOLD_DURATION_MS - elapsed) / 1000);
+
+        if (wrap) {
+          wrap.classList.remove('opacity-0', 'pointer-events-none');
+          wrap.classList.add('opacity-100');
+        }
+        if (circle) {
+          circle.style.strokeDashoffset = (264 * (1 - progress)).toFixed(1);
+        }
+        if (text) {
+          text.innerText = remaining.toFixed(1) + 's';
+        }
+        if (actionText) {
+          actionText.innerText = isStandbyMode ? 'WAKE UP (HOLD)' : 'STANDBY (HOLD)';
+        }
+
+        if (now - lastPalmTickTime > 400) {
+          playHoldTickSound(0.4 + progress * 0.9);
+          lastPalmTickTime = now;
+        }
+
+        if (progress >= 1) {
+          // Toggle Standby Mode State
+          isStandbyMode = !isStandbyMode;
+          standbyCooldown = true;
+          playReturnBoomSound();
+
+          if (isStandbyMode) {
+            if ($standbyBanner) {
+              $standbyBanner.classList.remove('opacity-0', 'pointer-events-none');
+              $standbyBanner.classList.add('opacity-100', 'pointer-events-auto');
+            }
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#F59E0B';
+            if ($tvInputMode) $tvInputMode.innerText = 'Standby Mode (Gestures Paused)';
+            if ($magicCursor) $magicCursor.style.opacity = '0';
+            setActiveGesture('standby');
+            if ($gestureToast && $toastText) {
+              $toastText.innerText = 'STANDBY MODE ACTIVATED — GESTURES PAUSED';
+              $gestureToast.style.opacity = '1';
+              setTimeout(() => { $gestureToast.style.opacity = '0'; }, 2500);
+            }
+          } else {
+            if ($standbyBanner) {
+              $standbyBanner.classList.remove('opacity-100', 'pointer-events-auto');
+              $standbyBanner.classList.add('opacity-0', 'pointer-events-none');
+            }
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#10B981';
+            if ($tvInputMode) $tvInputMode.innerText = 'Air Mode (Active)';
+            setActiveGesture('palm');
+            if ($gestureToast && $toastText) {
+              $toastText.innerText = 'STANDBY DEACTIVATED — WELCOME BACK!';
+              $gestureToast.style.opacity = '1';
+              setTimeout(() => { $gestureToast.style.opacity = '0'; }, 2200);
+            }
+          }
+
+          resetPalmStandbyHold();
+        }
+      } else {
+        if (!isOpenPalm) {
+          standbyCooldown = false;
+        }
+        if (palmHoldStartTime > 0) {
+          resetPalmStandbyHold();
+        }
+      }
+    }
+
+    function resetPalmStandbyHold() {
+      palmHoldStartTime = 0;
+      if ($standbyWrap) {
+        $standbyWrap.classList.remove('opacity-100');
+        $standbyWrap.classList.add('opacity-0', 'pointer-events-none');
+      }
+      if ($standbyCircle) {
+        $standbyCircle.style.strokeDashoffset = '264';
+      }
+      if ($standbyCountdown) {
+        $standbyCountdown.innerText = '5.0s';
+      }
+    }
+
+    // Cached Screen & Tile Bounds to eliminate Layout Thrashing
+    let cachedTileBounds = [];
+    let cachedScreenWidth = 500;
+    let cachedScreenHeight = 400;
+    let cachedScreenRect = null; // cache screen bounding rect for mouse move
+
+    function refreshTileBounds() {
+      const screen = document.getElementById('tvScreen');
+      if (!screen) return;
+      const screenRect = screen.getBoundingClientRect();
+      cachedScreenRect = screenRect;
+      cachedScreenWidth = screenRect.width || screen.clientWidth || 500;
+      cachedScreenHeight = screenRect.height || screen.clientHeight || 400;
+
+      const tileDefs = [
+        { id: 'tile-netflix', app: 'netflix' },
+        { id: 'tile-youtube', app: 'youtube' },
+        { id: 'tile-prime', app: 'prime' },
+        { id: 'tile-spotify', app: 'spotify' }
+      ];
+      cachedTileBounds = tileDefs.map(t => {
+        const el = document.getElementById(t.id);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          id: t.id,
+          app: t.app,
+          el: el,
+          left: r.left - screenRect.left,
+          right: r.right - screenRect.left,
+          top: r.top - screenRect.top,
+          bottom: r.bottom - screenRect.top,
+          isHovered: false
+        };
+      }).filter(Boolean);
+    }
+
+    // Debounced resize/scroll handler — avoids hammering getBoundingClientRect
+    let _refreshBoundsTimer = null;
+    function debouncedRefreshTileBounds() {
+      clearTimeout(_refreshBoundsTimer);
+      _refreshBoundsTimer = setTimeout(refreshTileBounds, 120);
+    }
+
+    window.addEventListener('resize', debouncedRefreshTileBounds);
+    window.addEventListener('scroll', debouncedRefreshTileBounds, { passive: true });
+    window.addEventListener('load', () => setTimeout(refreshTileBounds, 300));
+
+    // ========== MEDIAPIPE HANDS INITIALIZATION ==========
+    const videoEl = document.getElementById('webcamVideo');
+    const canvasEl = document.getElementById('handCanvas');
+    const canvasCtx = canvasEl.getContext('2d');
+    const hands = new Hands({locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 0,
+      minDetectionConfidence: 0.55,
+      minTrackingConfidence: 0.55
+    });
+    hands.onResults(onHandResults);
+
+    function startCamera() {
+      ensureAudio();
+      refreshTileBounds();
+      const ov = document.getElementById('startOverlay');
+      ov.innerHTML = '<div class="flex flex-col items-center"><div class="w-8 h-8 border-3 border-white/60 border-t-transparent rounded-full animate-spin mb-3"></div><p class="text-sm text-white/40">Activating Spatial Hand Tracking...</p></div>';
+
+      let isFrameProcessing = false;
+      const camera = new Camera(videoEl, {
+        onFrame: async () => {
+          if (isFrameProcessing) return;
+          isFrameProcessing = true;
+          try {
+            await hands.send({image: videoEl});
+          } catch (e) {
+            console.warn(e);
+          } finally {
+            isFrameProcessing = false;
+          }
+        },
+        width: 640,
+        height: 480
+      });
+
+      camera.start().then(() => {
+        cameraRunning = true;
+        ov.style.display = 'none';
+        canvasEl.width = videoEl.videoWidth || 640;
+        canvasEl.height = videoEl.videoHeight || 480;
+        document.getElementById('cam-badge').innerText = 'CAMERA LIVE — SHOW YOUR HAND';
+        document.getElementById('cam-status-bar').innerText = 'Camera active, waiting for hand...';
+        refreshTileBounds();
+      }).catch((err) => {
+        console.error('Camera start error:', err);
+        ov.innerHTML = '<div class="flex flex-col items-center"><h3 class="text-lg font-bold text-red-400 mb-2">Camera Access Denied</h3><p class="text-sm text-white/40 max-w-sm text-center">Allow camera access and refresh to try the live demo.</p></div>';
+      });
+    }
+
+    // Dedicated 60 FPS Render & Cursor Update Loop
+    function renderLoop() {
+      renderFrameCount++;
+      const now = performance.now();
+      if (now - lastRenderFpsTime > 1000) {
+        const fps = Math.round(renderFrameCount * 1000 / (now - lastRenderFpsTime));
+        if ($camFps) {
+          $camFps.innerText = `FPS: ${fps} | Latency: ${Math.round(1000/Math.max(fps, 1))}ms`;
+        }
+        renderFrameCount = 0;
+        lastRenderFpsTime = now;
+      }
+
+      // Smooth 60 FPS Cursor Update Loop — tighter EMA for snappier feel
+      currentCursorX += (targetCursorX - currentCursorX) * 0.28;
+      currentCursorY += (targetCursorY - currentCursorY) * 0.28;
+
+      // Only write to DOM if cursor moved more than 0.5px (avoids pointless style updates)
+      const cxRnd = currentCursorX.toFixed(1);
+      const cyRnd = currentCursorY.toFixed(1);
+      if ($magicCursor && (cxRnd !== prevCursorX || cyRnd !== prevCursorY)) {
+        $magicCursor.style.left = cxRnd + 'px';
+        $magicCursor.style.top = cyRnd + 'px';
+        prevCursorX = cxRnd;
+        prevCursorY = cyRnd;
+      }
+
+      updateTileHoverStates(currentCursorX, currentCursorY);
+
+      // Sync canvas dimensions with video stream — throttled to once per second
+      if (videoEl && videoEl.videoWidth && (now - lastCanvasSyncTime > 1000)) {
+        if (canvasEl.width !== videoEl.videoWidth || canvasEl.height !== videoEl.videoHeight) {
+          canvasEl.width = videoEl.videoWidth;
+          canvasEl.height = videoEl.videoHeight;
+        }
+        lastCanvasSyncTime = now;
+      }
+
+      // Smooth 60 FPS Skeleton Interpolation & Rendering
+      // Only flush stale landmarks if no frame has arrived for >500ms
+      if (rawLandmarksTarget && (now - lastHandActiveTime) > 500) {
+        rawLandmarksTarget = null;
+        displayLandmarks = null;
+      }
+
+      if (rawLandmarksTarget && cameraRunning) {
+        if (!displayLandmarks || displayLandmarks.length !== rawLandmarksTarget.length) {
+          displayLandmarks = rawLandmarksTarget.map(p => ({ x: p.x, y: p.y, z: p.z || 0 }));
+        } else {
+          for (let i = 0; i < rawLandmarksTarget.length; i++) {
+            const target = rawLandmarksTarget[i];
+            const curr = displayLandmarks[i];
+            if (!curr || !target) continue;
+            curr.x += (target.x - curr.x) * 0.55;
+            curr.y += (target.y - curr.y) * 0.55;
+            curr.z += ((target.z || 0) - curr.z) * 0.55;
+          }
+        }
+
+        canvasCtx.save();
+        canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+        // Draw Skeleton Lines (batched single path)
+        const conn = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+        canvasCtx.strokeStyle = isStandbyMode ? 'rgba(245, 158, 11, 0.85)' : '#FFFFFF';
+        canvasCtx.lineWidth = 2.5;
+        canvasCtx.beginPath();
+        for (let j = 0; j < conn.length; j++) {
+          const a = conn[j][0], b = conn[j][1];
+          if (displayLandmarks[a] && displayLandmarks[b]) {
+            canvasCtx.moveTo(displayLandmarks[a].x * canvasEl.width, displayLandmarks[a].y * canvasEl.height);
+            canvasCtx.lineTo(displayLandmarks[b].x * canvasEl.width, displayLandmarks[b].y * canvasEl.height);
+          }
+        }
+        canvasCtx.stroke();
+
+        // Draw Landmark Nodes (batched: joints then tips)
+        canvasCtx.fillStyle = isStandbyMode ? '#FDE68A' : '#C4B5FD';
+        canvasCtx.strokeStyle = isStandbyMode ? '#D97706' : '#7C3AED';
+        canvasCtx.lineWidth = 1.5;
+        canvasCtx.beginPath();
+        for (let i = 0; i < displayLandmarks.length; i++) {
+          if (i === 4 || i === 8 || i === 12 || i === 16 || i === 20) continue;
+          const p = displayLandmarks[i];
+          if (!p) continue;
+          const x = p.x * canvasEl.width, y = p.y * canvasEl.height;
+          canvasCtx.moveTo(x + 3.5, y);
+          canvasCtx.arc(x, y, 3.5, 0, Math.PI * 2);
+        }
+        canvasCtx.fill();
+        canvasCtx.stroke();
+
+        canvasCtx.fillStyle = '#FFFFFF';
+        canvasCtx.beginPath();
+        const tips = [4, 8, 12, 16, 20];
+        for (let t = 0; t < tips.length; t++) {
+          const p = displayLandmarks[tips[t]];
+          if (!p) continue;
+          const x = p.x * canvasEl.width, y = p.y * canvasEl.height;
+          canvasCtx.moveTo(x + 5.5, y);
+          canvasCtx.arc(x, y, 5.5, 0, Math.PI * 2);
+        }
+        canvasCtx.fill();
+        canvasCtx.stroke();
+
+        canvasCtx.restore();
+      } else if (cameraRunning) {
+        displayLandmarks = null;
+        canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
+
+    function onHandResults(r) {
+      try {
+        const now = performance.now();
+      if (r.multiHandLandmarks && r.multiHandLandmarks.length > 0) {
+        let primaryIdx = 0;
+        if (r.multiHandLandmarks.length > 1) {
+          let maxScale = 0;
+          for (let h = 0; h < r.multiHandLandmarks.length; h++) {
+            const hLm = r.multiHandLandmarks[h];
+            const scale = Math.hypot(hLm[9].x - hLm[0].x, hLm[9].y - hLm[0].y);
+            if (scale > maxScale) {
+              maxScale = scale;
+              primaryIdx = h;
+            }
+          }
+        }
+        const lm = r.multiHandLandmarks[primaryIdx];
+        handLandmarks = lm;
+        rawLandmarksTarget = lm;
+        lastHandActiveTime = now;
+        if ($camBadge) $camBadge.innerText = isStandbyMode ? 'STANDBY ACTIVE — SHOW PALM 5s TO WAKE' : 'HAND DETECTED — TRACKING';
+        if ($camStatusBar) $camStatusBar.innerText = isStandbyMode ? 'Actions paused' : '21 landmarks active (60 FPS)';
+
+        // Evaluate Gestures
+        evaluateGestures(lm);
+
+        // Move Magic Cursor ONLY when index finger is shown (point or pinch) and NOT in standby mode
+        const sW = $tvScreen ? $tvScreen.clientWidth : 500;
+        const sH = $tvScreen ? $tvScreen.clientHeight : 400;
+
+        if (isStandbyMode) {
+          if ($magicCursor) $magicCursor.style.opacity = '0';
+          if ($tvInputMode) $tvInputMode.innerText = 'Standby Mode (Gestures Paused)';
+          if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#F59E0B';
+        } else if (currentGesture === 'pinch') {
+          const px = (lm[4].x + lm[8].x) * 0.5;
+          const py = (lm[4].y + lm[8].y) * 0.5;
+          targetCursorX = Math.max(0, Math.min(sW, (1 - px) * sW));
+          targetCursorY = Math.max(0, Math.min(sH, py * sH));
+          if ($tvInputMode) $tvInputMode.innerText = 'Pinch Click';
+          if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#10B981';
+          if ($magicCursor) {
+            $magicCursor.style.opacity = '1';
+            $magicCursor.style.borderColor = 'rgba(255,255,255,0.9)';
+          }
+        } else if (currentGesture === 'point') {
+          targetCursorX = Math.max(0, Math.min(sW, (1 - lm[8].x) * sW));
+          targetCursorY = Math.max(0, Math.min(sH, lm[8].y * sH));
+          if ($tvInputMode) $tvInputMode.innerText = 'Magic Cursor (Pointing)';
+          if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#10B981';
+          if ($magicCursor) {
+            $magicCursor.style.opacity = '1';
+            $magicCursor.style.borderColor = 'rgba(255,255,255,0.9)';
+          }
+        } else {
+          // Open palm, closed fist, or transition: Hide cursor completely!
+          if ($magicCursor) {
+            $magicCursor.style.opacity = '0';
+          }
+          if (currentGesture === 'palm') {
+            if ($tvInputMode) $tvInputMode.innerText = 'Air Mode (Open Palm)';
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#A855F7';
+          } else if (currentGesture === 'fist') {
+            if ($tvInputMode) $tvInputMode.innerText = 'Closed Fist (Hold to Return)';
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#F59E0B';
+          } else if (currentGesture === 'vsign') {
+            if ($tvInputMode) $tvInputMode.innerText = 'Peace Sign (Volume +/- 5%)';
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#10B981';
+          } else if (currentGesture === 'dial') {
+            if ($tvInputMode) $tvInputMode.innerText = 'V-Sign Twist (Volume Dial)';
+            if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#EC4899';
+          }
+        }
+
+      } else {
+        handLandmarks = null;
+        rawLandmarksTarget = null;
+        displayLandmarks = null;
+        if ($camBadge) $camBadge.innerText = isStandbyMode ? 'STANDBY MODE — SHOW PALM 5s TO WAKE' : 'NO HAND — SHOW YOUR PALM';
+        if ($camStatusBar) $camStatusBar.innerText = isStandbyMode ? 'Standby active' : 'Waiting for hand...';
+        resetFistHold();
+        resetPalmStandbyHold();
+        isPinching = false;
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+        if (!isStandbyMode) {
+          setActiveGesture('idle');
+        }
+        if ($magicCursor) {
+          $magicCursor.style.opacity = '0';
+        }
+      }
+      } catch (err) {
+        console.error('onHandResults error:', err);
+      }
+    }
+
+    // ========== PALM ORIENTATION DETECTION ==========
+    function getPalmOrientation(lm) {
+      // Cross product of palm plane vectors to determine facing direction
+      // Vector A: IndexMCP(5) → PinkyMCP(17)
+      const ax = lm[17].x - lm[5].x;
+      const ay = lm[17].y - lm[5].y;
+      // Vector B: Wrist(0) → MiddleMCP(9)
+      const bx = lm[9].x - lm[0].x;
+      const by = lm[9].y - lm[0].y;
+      const crossZ = ax * by - ay * bx;
+      // In mirrored webcam space: crossZ > 0 means palm facing camera
+      return crossZ > 0 ? 'palm' : 'back';
+    }
+
+    // ========== V-SIGN (PEACE SIGN) DETECTION ==========
+    function detectVSignGesture(lm) {
+      const wrist = lm[0];
+      const palmScale = Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y);
+      if (palmScale < 0.04) return null;
+
+      // Strict anatomical single-hand checks (rejects two separate hands being fused)
+      const mcpSpan = Math.hypot(lm[5].x - lm[9].x, lm[5].y - lm[9].y);
+      if (mcpSpan > palmScale * 0.38 || mcpSpan < palmScale * 0.12) return null;
+
+      const pipSpan = Math.hypot(lm[6].x - lm[10].x, lm[6].y - lm[10].y);
+      if (pipSpan > palmScale * 0.45) return null;
+
+      const palmWidth = Math.hypot(lm[17].x - lm[5].x, lm[17].y - lm[5].y);
+      const palmAspect = palmWidth / palmScale;
+      if (palmAspect < 0.50 || palmAspect > 1.30) return null;
+
+      // Index and middle finger extension
+      const dIndexTip = Math.hypot(lm[8].x - wrist.x, lm[8].y - wrist.y);
+      const dIndexPip = Math.hypot(lm[6].x - wrist.x, lm[6].y - wrist.y);
+      const dMiddleTip = Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y);
+      const dMiddlePip = Math.hypot(lm[10].x - wrist.x, lm[10].y - wrist.y);
+      // Ring and pinky curl
+      const dRingTip = Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y);
+      const dRingPip = Math.hypot(lm[14].x - wrist.x, lm[14].y - wrist.y);
+      const dPinkyTip = Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y);
+      const dPinkyPip = Math.hypot(lm[18].x - wrist.x, lm[18].y - wrist.y);
+
+      const indexExtended = dIndexTip > dIndexPip * 1.15;
+      const middleExtended = dMiddleTip > dMiddlePip * 1.15;
+      const ringCurled = dRingTip < dRingPip * 1.05;
+      const pinkyCurled = dPinkyTip < dPinkyPip * 1.05;
+
+      // Relative finger length check (index and middle on same hand must be comparable in size)
+      const indexLen = Math.hypot(lm[8].x - lm[5].x, lm[8].y - lm[5].y);
+      const middleLen = Math.hypot(lm[12].x - lm[9].x, lm[12].y - lm[9].y);
+      const lenRatio = Math.min(indexLen, middleLen) / Math.max(indexLen, middleLen);
+      if (lenRatio < 0.70) return null;
+
+      // V-spread: index and middle tips must be apart (not just two fingers together)
+      const vSpread = Math.hypot(lm[8].x - lm[12].x, lm[8].y - lm[12].y) > 0.035;
+
+      if (indexExtended && middleExtended && ringCurled && pinkyCurled && vSpread) {
+        return getPalmOrientation(lm); // returns 'palm' or 'back'
+      }
+      return null;
+    }
+
+    // Angle-Invariant 3D Gesture Analysis (Works Front-Facing, Tilted, or Profile)
+    function evaluateGestures(lm) {
+      const now = performance.now();
+
+      function dist3D(p1, p2) {
+        const dx = p1.x - p2.x;
+        const dy = (p1.y - p2.y) * 0.75;
+        const dz = (p1.z && p2.z) ? (p1.z - p2.z) : 0;
+        return Math.hypot(dx, dy, dz);
+      }
+
+      const wrist = lm[0];
+      const middleKnuckle = lm[9];
+      const thumbTip = lm[4];
+      const thumbIp = lm[3];
+      const thumbMcp = lm[2];
+      const indexMcp = lm[5];
+      const indexTip = lm[8];
+      const indexPip = lm[6];
+
+      const palmScale = Math.max(0.06, dist3D(wrist, middleKnuckle));
+
+      const indexExt = dist3D(lm[8], wrist) > dist3D(lm[6], wrist) * 1.10;
+      const middleExt = dist3D(lm[12], wrist) > dist3D(lm[10], wrist) * 1.08;
+      const ringExt = dist3D(lm[16], wrist) > dist3D(lm[14], wrist) * 1.08;
+      const pinkyExt = dist3D(lm[20], wrist) > dist3D(lm[18], wrist) * 1.08;
+
+      const indexCurled = dist3D(lm[8], wrist) < dist3D(lm[6], wrist) * 1.02;
+      const middleCurled = dist3D(lm[12], wrist) < dist3D(lm[10], wrist) * 1.02;
+      const ringCurled = dist3D(lm[16], wrist) < dist3D(lm[14], wrist) * 1.02;
+      const pinkyCurled = dist3D(lm[20], wrist) < dist3D(lm[18], wrist) * 1.02;
+      const allFourCurled = indexCurled && middleCurled && ringCurled && pinkyCurled;
+
+      const isOpenPalm = indexExt && middleExt && ringExt && pinkyExt;
+      const isClosedFist = allFourCurled && !isOpenPalm;
+
+      // Handle 5-Second Palm Hold (Toggles Standby Mode on/off)
+      handlePalmStandbyHold(isOpenPalm, now);
+
+      // If in Standby Mode: No hand movement is considered as an action
+      if (isStandbyMode) {
+        isPinching = false;
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+        resetFistHold();
+        setActiveGesture('standby');
+        return;
+      }
+
+      // 1. CLOSED FIST (2-SECOND HOLD-TO-RETURN)
+      if (isClosedFist) {
+        isPinching = false;
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+        setActiveGesture('fist');
+        handleFistHold(true, now);
+        return;
+      } else {
+        handleFistHold(false, now);
+      }
+
+      // 2. V-SIGN (PEACE SIGN) VOLUME CONTROL — Replaces Thumbs Up/Down
+      const vSignFacing = detectVSignGesture(lm);
+      if (vSignFacing) {
+        isPinching = false;
+
+        // 2a. Check for WRIST ROTATION while holding V-Sign (continuous dial)
+        const p5 = lm[5];
+        const p17 = lm[17];
+        const currentAngle = Math.atan2(p17.y - p5.y, p17.x - p5.x) * (180 / Math.PI);
+
+        if (lastWristAngle === null) {
+          lastWristAngle = currentAngle;
+        } else {
+          let delta = currentAngle - lastWristAngle;
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+          lastWristAngle = currentAngle;
+          wristRotationAccumulator += delta;
+
+          const ANGLE_THRESHOLD = 22;
+          if (Math.abs(wristRotationAccumulator) >= ANGLE_THRESHOLD && (now - lastWristDialTime > 150)) {
+            const isClockwise = wristRotationAccumulator > 0;
+            adjustSimVolume(isClockwise ? 2 : -2, isClockwise ? 'TWIST CW (+2%)' : 'TWIST CCW (-2%)');
+            playDialTick(isClockwise);
+            setActiveGesture('dial');
+            wristRotationAccumulator = 0;
+            lastWristDialTime = now;
+            vSignGestureLatch = true; // prevent discrete trigger after twist
+            return;
+          }
+        }
+
+        // 2b. DISCRETE V-SIGN VOLUME STEP (+5 or -5) based on palm orientation
+        if (!vSignGestureLatch && (now - lastVSignGestureTime > 500)) {
+          vSignGestureLatch = true;
+          lastVSignGestureTime = now;
+          if (vSignFacing === 'palm') {
+            adjustSimVolume(5, 'PEACE FORWARD (+5%)');
+            playVolumeStepSound(true);
+          } else {
+            adjustSimVolume(-5, 'PEACE REVERSE (-5%)');
+            playVolumeStepSound(false);
+          }
+        }
+        setActiveGesture('vsign');
+        return;
+      } else {
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+      }
+
+      // 3. PINCH CLICK (SELECT / OPEN APP)
+      const dTipTip = dist3D(thumbTip, indexTip);
+      const pinchRatio = dTipTip / palmScale;
+      const isIndexReaching = dist3D(indexTip, wrist) > dist3D(indexPip, wrist) * 0.95;
+      const isPinchedNow = isIndexReaching && (pinchRatio < 0.35 || dTipTip < 0.052);
+
+      if (isPinchedNow) {
+        if (!isPinching && (now - lastPinchTriggerTime > 420)) {
+          isPinching = true;
+          lastPinchTriggerTime = now;
+          setActiveGesture('pinch');
+          triggerPinchAction();
+        }
+        return;
+      } else if (pinchRatio > 0.45 && dTipTip > 0.065) {
+        isPinching = false;
+      }
+
+      if (now - lastPinchTriggerTime < 350) {
+        setActiveGesture('pinch');
+        return;
+      }
+
+      // 4. POINTER VS PALM (no more open-palm wrist rotation — it's all V-Sign now)
+      if (indexExt && !middleExt && !ringExt) {
+        setActiveGesture('point');
+      } else if (indexExt && middleExt && ringExt) {
+        setActiveGesture('palm');
+      } else if (indexExt) {
+        setActiveGesture('point');
+      } else {
+        setActiveGesture('palm');
+      }
+    }
+
+    function setActiveGesture(g) {
+      if (g === currentGesture) return;
+      currentGesture = g;
+      const map = {
+        idle: 'g-idle',
+        palm: 'g-palm',
+        point: 'g-point',
+        pinch: 'g-pinch',
+        fist: 'g-fist',
+        vsign: 'g-vsign',
+        dial: 'g-dial',
+        standby: 'g-standby'
+      };
+      for (let i = 0; i < $gestureCardIds.length; i++) {
+        const id = $gestureCardIds[i];
+        const el = $gestureCards[id];
+        if (!el || !el.classList.contains('active')) continue; // skip already-inactive cards
+        el.classList.remove('active');
+        el.style.borderColor = 'transparent';
+        if (id === 'g-idle' || id === 'g-standby') {
+          el.className = 'gesture-indicator p-3.5 rounded-2xl sk-raised border-2 border-transparent';
+        }
+      }
+      const ae = $gestureCards[map[g]];
+      if (ae) {
+        ae.classList.add('active');
+        if (g === 'idle') {
+          ae.className = 'gesture-indicator active p-3.5 rounded-2xl sk-white border-2 border-purple-400';
+        } else if (g === 'standby') {
+          ae.className = 'gesture-indicator active p-3.5 rounded-2xl sk-white border-2 border-amber-400';
+        } else {
+          ae.style.borderColor = 'rgba(255,255,255,0.4)';
+        }
+      }
+      const names = {
+        idle: 'WAITING FOR HAND...',
+        palm: 'OPEN PALM — AIR MODE ON',
+        point: 'INDEX POINTER — CURSOR ACTIVE',
+        pinch: 'PINCH CLICK CONFIRMED!',
+        fist: 'HOLD FIST (2s) TO RETURN',
+        vsign: 'PEACE SIGN VOLUME',
+        dial: 'V-SIGN WRIST DIAL',
+        standby: 'STANDBY MODE — GESTURES PAUSED'
+      };
+      if ($toastText && $gestureToast) {
+        $toastText.innerText = names[g] || '';
+        $gestureToast.style.opacity = '1';
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => { $gestureToast.style.opacity = '0'; }, 1800);
+      }
+    }
+
+    // ========== TV SIMULATOR INTERACTION ==========
+    function updateSimCursor(e) {
+      if (performance.now() - lastHandActiveTime < 1800) return;
+      // Use cached rect to avoid layout thrash on every mousemove
+      if (!cachedScreenRect) refreshTileBounds();
+      const r = cachedScreenRect;
+      targetCursorX = e.clientX - r.left;
+      targetCursorY = e.clientY - r.top;
+      if ($magicCursor) $magicCursor.style.opacity = '1';
+      if ($tvInputMode) $tvInputMode.innerText = 'Mouse Fallback';
+      if ($tvLiveIndicator) $tvLiveIndicator.style.background = '#A78BFA';
+    }
+
+    function hideSimCursor() {
+      if (performance.now() - lastHandActiveTime < 1800) return;
+      if ($magicCursor) $magicCursor.style.opacity = '0';
+    }
+
+    function updateTileHoverStates(x, y) {
+      if (activeAppModal) return;
+      // Only hover tiles when cursor is active (pointing or pinching)
+      if (currentGesture !== 'point' && currentGesture !== 'pinch') {
+        for (let i = 0; i < cachedTileBounds.length; i++) {
+          if (cachedTileBounds[i].isHovered) {
+            cachedTileBounds[i].isHovered = false;
+            cachedTileBounds[i].el.classList.remove('tv-hovered');
+          }
+        }
+        lastHoveredTile = null;
+        lastTileHoverX = -999; lastTileHoverY = -999;
+        return;
+      }
+
+      // Skip hover check if cursor hasn't moved more than 1px (saves per-frame tile bound iteration)
+      const dx = x - lastTileHoverX, dy = y - lastTileHoverY;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      lastTileHoverX = x; lastTileHoverY = y;
+
+      if (cachedTileBounds.length === 0) refreshTileBounds();
+      if (cachedTileBounds.length === 0) return;
+      let foundTile = null;
+
+      for (let i = 0; i < cachedTileBounds.length; i++) {
+        const t = cachedTileBounds[i];
+        if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) {
+          if (!t.isHovered) {
+            t.isHovered = true;
+            t.el.classList.add('tv-hovered');
+          }
+          foundTile = t.id;
+        } else {
+          if (t.isHovered) {
+            t.isHovered = false;
+            t.el.classList.remove('tv-hovered');
+          }
+        }
+      }
+
+      if (foundTile && foundTile !== lastHoveredTile) {
+        playHoverSound();
+        lastHoveredTile = foundTile;
+      } else if (!foundTile) {
+        lastHoveredTile = null;
+      }
+    }
+
+    function triggerPinchAction() {
+      playClickSound();
+
+      // Visual feedback burst with safe null checks
+      if ($clickBurst) {
+        $clickBurst.style.left = currentCursorX.toFixed(1) + 'px';
+        $clickBurst.style.top = currentCursorY.toFixed(1) + 'px';
+        $clickBurst.style.opacity = '1';
+        $clickBurst.style.width = '14px';
+        $clickBurst.style.height = '14px';
+        setTimeout(() => {
+          $clickBurst.style.width = '65px';
+          $clickBurst.style.height = '65px';
+          $clickBurst.style.opacity = '0';
+        }, 50);
+      }
+
+      if ($magicCursor) {
+        $magicCursor.style.transform = 'translate(-50%,-50%) scale(1.5)';
+        setTimeout(() => { $magicCursor.style.transform = 'translate(-50%,-50%) scale(1)'; }, 180);
+      }
+
+      performHitClick(currentCursorX, currentCursorY);
+    }
+
+    function handleTvScreenClick(e) {
+      if (isStandbyMode) return;
+      ensureAudio();
+      if (performance.now() - lastHandActiveTime < 1800) return;
+      if (!cachedScreenRect) refreshTileBounds();
+      const r = cachedScreenRect;
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      playClickSound();
+      performHitClick(x, y);
+    }
+
+    function performHitClick(x, y) {
+      // If modal is open, check if Back button or Play toggle was clicked
+      if (activeAppModal) {
+        const closeBtn = document.getElementById('modalCloseBtn');
+        if (closeBtn) {
+          // Use cached screen rect to avoid layout thrash
+          const rect = closeBtn.getBoundingClientRect();
+          const screenRect = cachedScreenRect || $tvScreen.getBoundingClientRect();
+          const l = rect.left - screenRect.left - 15, r = rect.right - screenRect.left + 15;
+          const t = rect.top - screenRect.top - 15, b = rect.bottom - screenRect.top + 15;
+          if (x >= l && x <= r && y >= t && y <= b) {
+            closeApp();
+            return;
+          }
+        }
+        toggleModalPlayback();
+        return;
+      }
+
+      // Check which tile was targeted via cached bounds
+      if (cachedTileBounds.length === 0) refreshTileBounds();
+      for (let i = 0; i < cachedTileBounds.length; i++) {
+        const t = cachedTileBounds[i];
+        if (x >= t.left - 18 && x <= t.right + 18 && y >= t.top - 18 && y <= t.bottom + 18) {
+          openApp(t.app);
+          return;
+        }
+      }
+    }
+
+    // ========== OPEN / CLOSE APP VIEWER ==========
+    const appTemplates = {
+      netflix: {
+        tag: 'NETFLIX STREAM',
+        tagColor: 'text-red-400',
+        title: 'Stranger Things • S5:E1 "The Crawl"',
+        render: () => `
+          <div class="flex items-center justify-between gap-6 px-4">
+            <div class="space-y-2 max-w-md">
+              <div class="inline-flex items-center space-x-2 text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-bold">
+                <span>ULTRA 4K HDR</span>
+                <span>•</span>
+                <span>DOLBY ATMOS</span>
+              </div>
+              <h4 class="text-xl font-black text-white leading-tight">Hawkins Under Siege</h4>
+              <p class="text-xs text-white/60 line-clamp-2 leading-relaxed">
+                Eleven and the party regroup as the rift deepens across Hawkins. Spatial gesture controls active: swipe to scrub, pinch to pause.
+              </p>
+              <div class="flex items-center space-x-4 pt-2">
+                <button id="modalPlayBtn" onclick="toggleModalPlayback(event)" class="px-5 py-2 rounded-xl sk-btn-purple text-xs font-bold flex items-center space-x-2">
+                  <span id="playIcon">${isPlayingMedia ? '|| PAUSE' : '► RESUME'}</span>
+                </button>
+                <div class="text-[11px] font-mono text-white/40">24:18 / 58:40</div>
+              </div>
+            </div>
+            <div class="w-48 p-4 rounded-xl sk-raised border border-white/10 text-center">
+              <div class="text-[11px] font-mono text-purple-300 mb-2">SPATIAL VOLUME: 72%</div>
+              <div class="w-full h-2 rounded-full sk-inset overflow-hidden p-0.5 mb-3">
+                <div class="w-2/3 h-full bg-purple-500 rounded-full"></div>
+              </div>
+              <div class="text-[10px] text-white/50">Hold closed fist (2s) to return</div>
+            </div>
+          </div>
+        `
+      },
+      youtube: {
+        tag: 'YOUTUBE 4K',
+        tagColor: 'text-red-400',
+        title: 'AirRemote Vision Engine — 60 FPS Benchmark',
+        render: () => `
+          <div class="flex items-center justify-between gap-6 px-4">
+            <div class="space-y-2 max-w-md">
+              <div class="inline-flex items-center space-x-2 text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-bold">
+                <span>60 FPS LIVE</span>
+                <span>•</span>
+                <span>SUB-15ms LATENCY</span>
+              </div>
+              <h4 class="text-xl font-black text-white leading-tight">Spatial Hand Tracking in Real Time</h4>
+              <p class="text-xs text-white/60 line-clamp-2 leading-relaxed">
+                Demonstrating NytVis sensor fusion with MediaPipe 21-landmark neural model running 100% in-browser.
+              </p>
+              <div class="flex items-center space-x-4 pt-2">
+                <button id="modalPlayBtn" onclick="toggleModalPlayback(event)" class="px-5 py-2 rounded-xl sk-btn-purple text-xs font-bold flex items-center space-x-2">
+                  <span id="playIcon">${isPlayingMedia ? '|| PAUSE' : '► PLAY'}</span>
+                </button>
+                <span class="text-[11px] font-mono text-emerald-400">1.2M VIEWS • 99.4% LIKES</span>
+              </div>
+            </div>
+            <div class="w-44 p-3 rounded-xl sk-raised border border-white/10 text-center">
+              <div class="w-8 h-8 mx-auto mb-1.5 flex items-center justify-center text-purple-300">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" stroke="rgba(168,85,247,0.4)" stroke-dasharray="3 2" />
+                  <circle cx="12" cy="12" r="4" fill="rgba(168,85,247,0.2)" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  <circle cx="12" cy="12" r="1" fill="#FFFFFF" />
+                </svg>
+              </div>
+              <div class="text-xs font-bold text-white">Target Snapping</div>
+              <div class="text-[10px] text-white/50 mt-1">OneEuroFilter smoothing active</div>
+            </div>
+          </div>
+        `
+      },
+      prime: {
+        tag: 'PRIME VIDEO',
+        tagColor: 'text-blue-400',
+        title: 'The Boys • Season 4 Episode 6',
+        render: () => `
+          <div class="flex items-center justify-between gap-6 px-4">
+            <div class="space-y-2 max-w-md">
+              <div class="inline-flex items-center space-x-2 text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">
+                <span>X-RAY ACTIVE</span>
+                <span>•</span>
+                <span>IMDb 8.7</span>
+              </div>
+              <h4 class="text-xl font-black text-white leading-tight">Dirty Business</h4>
+              <p class="text-xs text-white/60 line-clamp-2 leading-relaxed">
+                Homelander tightens control at Vought Tower while Butcher's team discovers a new bioweapon prototype.
+              </p>
+              <div class="flex items-center space-x-4 pt-2">
+                <button id="modalPlayBtn" onclick="toggleModalPlayback(event)" class="px-5 py-2 rounded-xl sk-btn-purple text-xs font-bold flex items-center space-x-2">
+                  <span id="playIcon">${isPlayingMedia ? '|| PAUSE' : '► RESUME'}</span>
+                </button>
+                <div class="text-[11px] font-mono text-white/40">38:12 / 62:00</div>
+              </div>
+            </div>
+            <div class="w-48 p-3 rounded-xl sk-raised border border-white/10 text-left text-xs">
+              <div class="font-bold text-white mb-1">Actors on Screen:</div>
+              <div class="text-white/60 text-[11px] space-y-0.5">
+                <div>• Karl Urban (Billy Butcher)</div>
+                <div>• Antony Starr (Homelander)</div>
+                <div>• Jack Quaid (Hughie)</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      spotify: {
+        tag: 'SPOTIFY HIFI',
+        tagColor: 'text-emerald-400',
+        title: 'Top Hits 2026 — Spatial Surround Sound',
+        render: () => `
+          <div class="flex items-center justify-between gap-6 px-4">
+            <div class="space-y-2 max-w-md">
+              <div class="inline-flex items-center space-x-2 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                <span>LOSSLESS FLAC</span>
+                <span>•</span>
+                <span>320 KBPS</span>
+              </div>
+              <h4 class="text-xl font-black text-white leading-tight">Starboy • The Weeknd (Spatial Mix)</h4>
+              <p class="text-xs text-white/60 line-clamp-1">
+                Album: Starboy • Next: Blinding Lights • Queue: 42 tracks
+              </p>
+              <div class="flex items-center space-x-4 pt-2">
+                <button id="modalPlayBtn" onclick="toggleModalPlayback(event)" class="px-5 py-2 rounded-xl sk-btn-purple text-xs font-bold flex items-center space-x-2">
+                  <span id="playIcon">${isPlayingMedia ? '|| PAUSE' : '► PLAY'}</span>
+                </button>
+                <div class="flex items-end space-x-1 h-6">
+                  <div class="w-1 bg-emerald-400 rounded eq-bar" style="animation-duration: 0.8s;"></div>
+                  <div class="w-1 bg-emerald-400 rounded eq-bar" style="animation-duration: 1.2s;"></div>
+                  <div class="w-1 bg-emerald-400 rounded eq-bar" style="animation-duration: 0.6s;"></div>
+                  <div class="w-1 bg-emerald-400 rounded eq-bar" style="animation-duration: 1.0s;"></div>
+                  <div class="w-1 bg-emerald-400 rounded eq-bar" style="animation-duration: 0.7s;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="w-44 p-4 rounded-xl sk-raised border border-white/10 text-center">
+              <div class="text-[11px] font-mono text-emerald-300 mb-1">DOLBY ATMOS</div>
+              <div class="text-2xl font-black text-white mb-1">Spatial 3D</div>
+              <div class="text-[10px] text-white/50">Active Surround Sound</div>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    function openApp(appKey) {
+      const data = appTemplates[appKey];
+      if (!data) return;
+
+      playAppOpenSound();
+      activeAppModal = appKey;
+      isPlayingMedia = true;
+
+      for (let i = 0; i < cachedTileBounds.length; i++) {
+        cachedTileBounds[i].isHovered = false;
+        cachedTileBounds[i].el.classList.remove('tv-hovered');
+      }
+
+      const modal = document.getElementById('tvAppModal');
+      const tag = document.getElementById('modalAppTag');
+      const title = document.getElementById('modalAppTitle');
+      const body = document.getElementById('modalAppBody');
+      const grid = document.getElementById('tvAppGrid');
+
+      tag.innerText = data.tag;
+      tag.className = `text-xs font-mono font-bold px-2.5 py-1 rounded bg-white/10 ${data.tagColor}`;
+      title.innerText = data.title;
+      body.innerHTML = data.render();
+      cachedModalVolText = body.querySelector('.text-purple-300');
+      cachedModalVolBar = body.querySelector('.bg-purple-500');
+
+      grid.classList.add('opacity-10', 'pointer-events-none');
+      modal.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+      modal.classList.add('opacity-100', 'scale-100');
+
+      document.getElementById('modalStatusText').innerText = `Opened via Pinch Click • ${data.tag}`;
+      // Refresh cached screen rect after modal layout change
+      setTimeout(refreshTileBounds, 50);
+    }
+
+    function closeApp(e) {
+      if (e) e.stopPropagation();
+      playReturnBoomSound();
+      activeAppModal = null;
+      cachedModalVolText = null;
+      cachedModalVolBar = null;
+      resetFistHold();
+
+      const modal = document.getElementById('tvAppModal');
+      const grid = document.getElementById('tvAppGrid');
+
+      modal.classList.remove('opacity-100', 'scale-100');
+      modal.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+      grid.classList.remove('opacity-10', 'pointer-events-none');
+
+      for (let i = 0; i < cachedTileBounds.length; i++) {
+        cachedTileBounds[i].isHovered = false;
+        cachedTileBounds[i].el.classList.remove('tv-hovered');
+      }
+      setTimeout(refreshTileBounds, 150);
+    }
+
+    function toggleModalPlayback(e) {
+      if (e) e.stopPropagation();
+      playClickSound();
+      isPlayingMedia = !isPlayingMedia;
+      const icon = document.getElementById('playIcon');
+      if (icon) {
+        icon.innerText = isPlayingMedia ? '|| PAUSE' : '► RESUME';
+      }
+      document.getElementById('modalStatusText').innerText = isPlayingMedia ? 'Playback Resumed' : 'Playback Paused';
+    }
+
+    // Dev Tile 3D Tilt Effect
+    (function(){
+      const c = document.getElementById('devTileContainer'), d = document.getElementById('devTileCard'), s = document.getElementById('devTileShine');
+      if (!c || !d || !s) return;
+      function mv(cx, cy) {
+        const r = c.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+        d.style.transform = `rotateX(${((y - r.height/2)/(r.height/2))*-12}deg) rotateY(${((x - r.width/2)/(r.width/2))*12}deg) scale3d(1.02,1.02,1)`;
+        d.style.transition = 'transform 0.08s cubic-bezier(0.1,0.5,0.5,1)';
+        d.style.boxShadow = '0 20px 40px rgba(0,0,0,0.3),inset 0 1px 0 rgba(255,255,255,0.9)';
+        s.style.background = `radial-gradient(circle at ${(x/r.width)*100}% ${(y/r.height)*100}%,rgba(124,58,237,0.15) 0%,transparent 65%)`;
+        s.style.opacity = '1';
+      }
+      function lv() {
+        d.style.transform = 'rotateX(0) rotateY(0) scale3d(1,1,1)';
+        d.style.transition = 'transform 0.6s cubic-bezier(0.23,1,0.32,1)';
+        d.style.boxShadow = '0 12px 30px rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.9)';
+        s.style.opacity = '0.3';
+      }
+      c.addEventListener('mousemove', e => mv(e.clientX, e.clientY));
+      c.addEventListener('mouseleave', lv);
+      c.addEventListener('touchmove', e => { if (e.touches[0]) mv(e.touches[0].clientX, e.touches[0].clientY); });
+      c.addEventListener('touchend', lv);
+    })();
+  </script>
+</body>
+</html>

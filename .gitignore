@@ -1,0 +1,43 @@
+# Track the application, build tooling and website only.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/app/
+!/gradle/
+!/gradlew
+!/gradlew.bat
+!/build.gradle.kts
+!/settings.gradle.kts
+!/gradle.properties
+!/www/
+!/.github/
+
+# Local Android and IDE state
+**/.gradle/
+**/build/
+**/local.properties
+**/.idea/
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+*.hprof
+*.log
+.env
+.env.*
+**/.vercel/
+**/.DS_Store
+**/Thumbs.db
+
+# Personal website images and unused design exports
+/www/public/crew_pics/
+/www/public/me.png
+/www/public/favicon.png
+/www/public/logo_cropped.png
+/www/public/GoodVibes*.otf
+/www/public/logo_concepts.html
+
+# Local fonts with unverified redistribution rights
+*.otf

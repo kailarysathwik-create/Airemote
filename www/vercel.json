@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/health", "dest": "/health.html" },
+    { "src": "/health.html", "dest": "/health.html" },
+    { "src": "/about", "dest": "/about.html" },
+    { "src": "/about.html", "dest": "/about.html" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ]
+}

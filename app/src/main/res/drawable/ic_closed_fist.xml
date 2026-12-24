@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Solid Clenched / Closed Fist -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19,8.5c0,-1.38 -1.12,-2.5 -2.5,-2.5c-0.15,0 -0.29,0.01 -0.43,0.04C15.68,4.86 14.56,4 13.25,4C12.75,4 12.28,4.12 11.87,4.34C11.45,3.53 10.59,3 9.6,3C8.16,3 7,4.16 7,5.6v2.5C6.41,8.39 6,9 6,9.7V14c0,3.87 3.13,7 7,7s7,-3.13 7,-7V9.5C20,8.95 19.55,8.5 19,8.5zM18,14c0,2.76 -2.24,5 -5,5s-5,-2.24 -5,-5v-3h2V7.5C10,7.22 10.22,7 10.5,7S11,7.22 11,7.5V11h2V6.5c0,-0.28 0.22,-0.5 0.5,-0.5s0.5,0.22 0.5,0.5V11h2V8.5c0,-0.28 0.22,-0.5 0.5,-0.5s0.5,0.22 0.5,0.5V14H18z"/>
+</vector>

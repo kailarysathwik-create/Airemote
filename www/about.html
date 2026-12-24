@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — Sathwik Kailary | Airemote</title>
+  <link rel="icon" type="image/png" href="public/logo.png">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+    
+    .font-vibes {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .font-elgina {
+      font-family: cursive, serif;
+    }
+
+    .font-samsung {
+      font-family: system-ui, sans-serif;
+    }
+
+    /* LUXURY METALLIC SHIMMER FOR SAMSUNG SANS ITALIC ROLES */
+    @keyframes textShimmer {
+      0% {
+        background-position: -200% 0;
+      }
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .shimmer-role {
+      background: linear-gradient(
+        90deg,
+        #7C3AED 0%,
+        #A855F7 20%,
+        #FFFFFF 48%,
+        #EDE9FE 54%,
+        #A855F7 78%,
+        #7C3AED 100%
+      );
+      background-size: 200% 100%;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: textShimmer 3.2s ease-in-out infinite;
+      display: inline-block;
+      text-shadow: 0 0 16px rgba(168,85,247,0.3);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(130% 90% at 50% -10%, #2e1158 0%, #15072b 45%, #0a0314 100%);
+      color: #FFFFFF;
+      scroll-behavior: smooth;
+      min-height: 100vh;
+    }
+
+    /* CINEMATIC SUBTLE VIGNETTE */
+    .cinematic-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 50%, transparent 60%, rgba(6, 2, 13, 0.6) 100%);
+    }
+
+    /* PURE REFINED SKEUOMORPHISM — ZERO GLOW, TACTILE PHYSICAL DEPTH */
+    .sk-dark {
+      background: linear-gradient(168deg, #240e44 0%, #16082b 100%);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-top: 1px solid rgba(255,255,255,0.22);
+      box-shadow:
+        0 20px 50px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        inset 0 -1px 4px rgba(0,0,0,0.4);
+    }
+
+    .sk-raised {
+      background: linear-gradient(168deg, #2e1354 0%, #1c0a36 100%);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-top: 1px solid rgba(255,255,255,0.24);
+      box-shadow:
+        0 8px 24px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+
+    .sk-white {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5EDFF 100%);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-top: 1px solid rgba(255,255,255,0.95);
+      box-shadow:
+        0 8px 24px rgba(0,0,0,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.9),
+        inset 0 -1px 3px rgba(0,0,0,0.06);
+      color: #1A0A2E;
+    }
+
+    .sk-btn-purple {
+      background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-top: 1px solid rgba(255,255,255,0.4);
+      border-bottom: 1px solid rgba(0,0,0,0.35);
+      box-shadow:
+        0 6px 18px rgba(0,0,0,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.28);
+      color: #FFFFFF;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sk-btn-purple:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.35); }
+    .sk-btn-purple:active { transform: translateY(1px); box-shadow: inset 0 2px 8px rgba(0,0,0,0.6); }
+
+    .sk-btn-white {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EFE5FA 100%);
+      border: 1px solid rgba(0,0,0,0.1);
+      border-top: 1px solid rgba(255,255,255,0.95);
+      border-bottom: 1px solid rgba(0,0,0,0.15);
+      box-shadow:
+        0 4px 14px rgba(0,0,0,0.25),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+      color: #1A0A2E;
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sk-btn-white:hover { transform: translateY(-1px); }
+    .sk-btn-white:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0,0,0,0.2); }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0e041d; }
+    ::-webkit-scrollbar-thumb { background: #5B21B6; border-radius: 4px; }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+  <!-- Subtle Cinematic Vignette -->
+  <div class="cinematic-vignette"></div>
+
+  <!-- FLOATING STANDALONE NAV BAR (Not attached to walls) -->
+  <header class="fixed top-5 left-1/2 -translate-x-1/2 w-[92%] max-w-5xl z-50">
+    <nav class="px-6 py-3.5 rounded-2xl sk-dark border border-white/15 backdrop-blur-xl flex items-center justify-between shadow-2xl">
+      <a href="index.html" class="flex items-center space-x-3 text-white no-underline">
+        <img src="public/logo.png" alt="Airemote Logo" class="w-9 h-9 object-contain filter drop-shadow-md">
+        <span class="text-2xl tracking-wider text-white" style="font-family: cursive, serif; letter-spacing: 0.03em;">Airemote</span>
+      </a>
+      <a href="index.html" class="px-5 py-2 rounded-xl sk-btn-white text-xs font-bold tracking-widest uppercase hover:bg-white transition-all flex items-center space-x-2">
+        <span>←</span>
+        <span>LIVE DEMO</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- ABOUT HERO SECTION -->
+  <main class="pt-36 pb-24 px-6 max-w-7xl mx-auto relative z-10">
+    <div class="text-center mb-16">
+      <div class="inline-flex items-center space-x-2 px-5 py-2 rounded-full sk-raised text-purple-200/80 text-[11px] font-bold uppercase tracking-[0.25em] mb-6 border border-white/10">
+        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+        <span>The Creator Behind Airemote</span>
+      </div>
+      <h1 class="text-5xl md:text-7xl text-white font-normal mb-6" style="font-family: cursive, serif; letter-spacing: 0.02em;">
+        <span class="font-vibes text-5xl md:text-7xl text-purple-200/90 font-normal mr-3" style="font-family: 'Great Vibes', cursive;">Created by</span>
+        <span class="text-purple-300 font-normal">Sathwik Kailary</span>
+      </h1>
+      <p class="max-w-2xl mx-auto text-base md:text-lg text-white/60 leading-relaxed font-normal">
+        Creative technologist and founder engineering the world's most tactile AI spatial screen control experience — bringing touchless mid-air gestures to any display.
+      </p>
+    </div>
+
+    <!-- MAIN HEAD: SATHWIK KAILARY 3D TILE -->
+    <div class="mb-16">
+      <div class="text-center mb-6">
+        <span class="text-xs font-mono font-bold text-purple-300/80 tracking-widest uppercase">FOUNDER & LEAD CREATOR</span>
+      </div>
+      <div class="tile-3d-wrap w-full max-w-[760px] mx-auto" style="perspective:1200px;">
+        <div class="tile-3d-card" style="transition:transform 0.6s cubic-bezier(0.23,1,0.32,1);transform-style:preserve-3d;background:linear-gradient(135deg,rgba(255,255,255,0.97),rgba(248,244,255,0.95));border:1px solid rgba(0,0,0,0.08);box-shadow:0 12px 30px rgba(0,0,0,0.22),inset 0 1px 0 rgba(255,255,255,0.9);border-radius:26px;padding:32px;position:relative;overflow:hidden;color:#1A0A2E;">
+          <div class="tile-3d-shine" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(124,58,237,0.12) 0%,transparent 65%);pointer-events:none;transition:opacity 0.3s ease;opacity:0.25;"></div>
+          <div style="transform:translateZ(35px);transform-style:preserve-3d;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+              <div style="display:flex;align-items:center;gap:16px;">
+                <!-- Circular Frame Profile Picture -->
+                <img src="public/logo.png" alt="Airemote logo" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:2.5px solid #7C3AED;box-shadow:0 6px 16px rgba(0,0,0,0.25);flex-shrink:0;"/>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <!-- Name in Elgina Font -->
+                    <h3 style="margin:0;font-family:cursive,serif;font-size:1.6rem;font-weight:normal;color:#1A0A2E;letter-spacing:0.02em;">Sathwik Kailary</h3>
+                    <span style="font-size:0.65rem;padding:3px 9px;border-radius:10px;background:#7C3AED;color:#FFFFFF;font-weight:700;letter-spacing:0.04em;">FOUNDER</span>
+                  </div>
+                  <p style="margin:3px 0 0;font-size:0.92rem;color:rgba(26,10,46,0.65);font-weight:500;">Founder & Lead Creator ✦ <strong style="color:#7C3AED;">KPN Studios</strong></p>
+                </div>
+              </div>
+              <span style="font-size:0.75rem;padding:6px 14px;border-radius:12px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.15);color:#1A0A2E;font-weight:600;">Tirupati, Andhra Pradesh</span>
+            </div>
+
+            <!-- Role in Samsung Sans Italic with Shimmer Effect -->
+            <div style="padding-top:10px;border-top:1px solid rgba(0,0,0,0.07);">
+              <p class="shimmer-role" style="margin:0 0 6px;font-family:system-ui,sans-serif;font-style:italic;font-weight:600;font-size:1.08rem;line-height:1.3;letter-spacing:0.01em;">Founder & Lead Architect</p>
+            </div>
+
+            <!-- Description in Italic -->
+            <div style="margin:12px 0 18px;font-size:0.95rem;color:rgba(26,10,46,0.85);line-height:1.65;font-style:italic;">
+              <p style="margin:0;">Sathwik Kailary is the founder of KPN Studios and the creator of Airemote, driving the core vision, spatial computing architecture, and neural tracking technology behind touchless screen control.</p>
+              <p style="margin:8px 0 0;">He leads digital product innovation across flagship ventures including <a href="https://memoreel.kpnstudios.com" target="_blank" rel="noopener noreferrer" style="color:#7C3AED;text-decoration:none;font-weight:600;font-style:normal;">Memoreel</a> and <a href="https://buddycircle.kpnstudios.com" target="_blank" rel="noopener noreferrer" style="color:#7C3AED;text-decoration:none;font-weight:600;font-style:normal;">BuddyCircle</a>, unifying hardware design with intelligent software experiences.</p>
+            </div>
+
+            <!-- Focus Disciplines -->
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+              <span style="font-size:0.75rem;padding:4px 12px;border-radius:10px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.14);color:#5B21B6;font-weight:600;">Spatial Interaction Design</span>
+              <span style="font-size:0.75rem;padding:4px 12px;border-radius:10px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.14);color:#5B21B6;font-weight:600;">Computer Vision & Neural Tracking</span>
+              <span style="font-size:0.75rem;padding:4px 12px;border-radius:10px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.14);color:#5B21B6;font-weight:600;">Hardware & Industrial Form Factor</span>
+              <span style="font-size:0.75rem;padding:4px 12px;border-radius:10px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.14);color:#5B21B6;font-weight:600;">Tactile Skeuomorphic UI</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+              <a href="mailto:kpnstudios26@gmail.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.1);color:#1A0A2E;font-size:0.82rem;text-decoration:none;transition:all 0.2s ease;"><span style="font-weight:700;color:#7C3AED;">EMAIL</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">kpnstudios26@gmail.com</span></a>
+              <a href="https://github.com/kailarysathwik-create" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.1);color:#1A0A2E;font-size:0.82rem;text-decoration:none;transition:all 0.2s ease;"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1A0A2E"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg><span>@kailarysathwik-create</span></a>
+              <a href="https://instagram.com/sathwik_29dx" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.1);color:#1A0A2E;font-size:0.82rem;text-decoration:none;transition:all 0.2s ease;"><span style="font-weight:700;color:#7C3AED;">IG</span><span>@sathwik_29dx</span></a>
+              <a href="https://instagram.com/kpnstudios" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.1);color:#1A0A2E;font-size:0.82rem;text-decoration:none;transition:all 0.2s ease;"><span style="font-weight:700;color:#7C3AED;">STUDIO</span><span>@kpnstudios</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURAL PILLARS & PROJECT VISION -->
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-8">
+        <span class="text-xs font-mono font-bold text-purple-300/80 tracking-widest uppercase">THE VISION & ARCHITECTURE</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Pillar 1 -->
+        <div class="sk-raised rounded-2xl p-7 border border-white/10 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300 mb-4 font-bold text-sm">01</div>
+            <h4 class="text-lg font-bold text-white mb-2" style="font-family: cursive, serif; letter-spacing: 0.02em;">Touchless Spatial Control</h4>
+            <p class="text-xs text-white/60 leading-relaxed font-normal">
+              Replacing cumbersome remotes and physical buttons with fluid, optical hand tracking and tactile air-pinch gestures.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-white/5 text-[11px] font-mono text-purple-300/80">
+            Real-Time Hand Tracking
+          </div>
+        </div>
+
+        <!-- Pillar 2 -->
+        <div class="sk-raised rounded-2xl p-7 border border-white/10 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300 mb-4 font-bold text-sm">02</div>
+            <h4 class="text-lg font-bold text-white mb-2" style="font-family: cursive, serif; letter-spacing: 0.02em;">Sub-15ms Spatial Latency</h4>
+            <p class="text-xs text-white/60 leading-relaxed font-normal">
+              Streamlined spatial coordinate translation ensuring instant visual responsiveness and tactile physics across any smart display.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-white/5 text-[11px] font-mono text-purple-300/80">
+            Ultra-Low Latency Pipeline
+          </div>
+        </div>
+
+        <!-- Pillar 3 -->
+        <div class="sk-raised rounded-2xl p-7 border border-white/10 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300 mb-4 font-bold text-sm">03</div>
+            <h4 class="text-lg font-bold text-white mb-2" style="font-family: cursive, serif; letter-spacing: 0.02em;">Independent Craft</h4>
+            <p class="text-xs text-white/60 leading-relaxed font-normal">
+              Conceived, designed, and engineered from scratch at KPN Studios — bridging physical hardware concept shells with high-fidelity software.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-white/5 text-[11px] font-mono text-purple-300/80">
+            KPN Studios Innovation
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA BACK TO DEMO -->
+    <div class="max-w-xl mx-auto mt-20 text-center">
+      <div class="sk-raised rounded-3xl p-8 border border-white/10">
+        <h3 class="text-2xl font-bold text-white mb-2" style="font-family: cursive, serif;">Experience Airemote in Action</h3>
+        <p class="text-sm text-white/60 mb-6 font-normal">Point your finger in mid-air and control the 55" OLED display live in your browser.</p>
+        <a href="index.html" class="px-8 py-3.5 rounded-xl sk-btn-purple font-bold text-sm tracking-wide inline-flex items-center space-x-2">
+          <span>Launch Live Web Demo</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="py-10 px-6 border-t border-white/10 text-center text-xs text-white/40 relative z-10">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-2.5">
+        <img src="public/logo.png" alt="Airemote" class="w-6 h-6 object-contain">
+        <span class="text-base text-white/90 tracking-wider" style="font-family: cursive, serif;">Airemote</span>
+        <span class="font-vibes text-xl text-purple-200/80" style="font-family: 'Great Vibes', cursive;">— Control Any Screen</span>
+      </div>
+      <div style="font-family: cursive, serif; letter-spacing: 0.05em;" class="text-sm text-white/80">
+        crafted by ✦ KPN Studios
+      </div>
+      <div>
+        <a href="index.html" class="text-purple-300 hover:text-white transition-colors underline mr-4">Live Demo</a>
+        <span>© 2026 Airemote Inc.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Universal 3D Tilt Physics Engine for 3D Card
+    (function(){
+      document.querySelectorAll('.tile-3d-wrap').forEach(wrap => {
+        const card = wrap.querySelector('.tile-3d-card');
+        const shine = wrap.querySelector('.tile-3d-shine');
+        if (!card) return;
+
+        function mv(cx, cy) {
+          const r = wrap.getBoundingClientRect();
+          const x = cx - r.left;
+          const y = cy - r.top;
+          card.style.transform = `rotateX(${((y - r.height/2)/(r.height/2))*-10}deg) rotateY(${((x - r.width/2)/(r.width/2))*10}deg) scale3d(1.02,1.02,1)`;
+          card.style.transition = 'transform 0.08s cubic-bezier(0.1,0.5,0.5,1)';
+          card.style.boxShadow = '0 22px 48px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.9)';
+          if (shine) {
+            shine.style.background = `radial-gradient(circle at ${(x/r.width)*100}% ${(y/r.height)*100}%, rgba(124,58,237,0.18) 0%, transparent 65%)`;
+            shine.style.opacity = '1';
+          }
+        }
+
+        function lv() {
+          card.style.transform = 'rotateX(0) rotateY(0) scale3d(1,1,1)';
+          card.style.transition = 'transform 0.6s cubic-bezier(0.23,1,0.32,1)';
+          card.style.boxShadow = '0 12px 30px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.9)';
+          if (shine) shine.style.opacity = '0.25';
+        }
+
+        wrap.addEventListener('mousemove', e => mv(e.clientX, e.clientY));
+        wrap.addEventListener('mouseleave', lv);
+        wrap.addEventListener('touchmove', e => { if (e.touches[0]) mv(e.touches[0].clientX, e.touches[0].clientY); });
+        wrap.addEventListener('touchend', lv);
+      });
+    })();
+  </script>
+</body>
+</html>

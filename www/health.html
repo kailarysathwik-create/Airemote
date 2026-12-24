@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airemote System Diagnostics & Health Status</title>
+  <link rel="icon" type="image/png" href="public/logo.png">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(130% 90% at 50% -10%, #250b48 0%, #120525 45%, #080210 100%);
+      color: #FFFFFF;
+      min-height: 100vh;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .sk-dark {
+      background: linear-gradient(168deg, #240e44 0%, #16082b 100%);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-top: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
+    .sk-card {
+      background: linear-gradient(168deg, #2a114f 0%, #190933 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-top: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body class="p-6 md:p-12">
+  <div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-8 mb-8 border-b border-white/10 gap-4">
+      <div class="flex items-center space-x-3.5">
+        <img src="public/logo.png" alt="Airemote Logo" class="w-10 h-10 object-contain filter drop-shadow">
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-2xl font-bold tracking-wide" style="font-family: cursive, serif;">Airemote Health & Engine Diagnostics</h1>
+            <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-400/30">v2.4-PROD</span>
+          </div>
+          <p class="text-xs text-white/50 font-mono-code mt-0.5">Core Spatial Pipeline, MediaPipe CDNs, WebRTC & Edge Diagnostics</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button onclick="runAllChecks()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold font-mono-code tracking-wider uppercase transition-all shadow-lg flex items-center space-x-2 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span>Re-run Diagnostics</span>
+        </button>
+        <span id="overallBadge" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-mono-code font-bold flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>CHECKING...</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="sk-card rounded-2xl p-4">
+        <div class="text-[11px] font-mono-code text-white/40 uppercase">Spatial Engine</div>
+        <div id="statEngine" class="text-lg font-bold text-emerald-400 mt-1">Operational</div>
+        <div class="text-[10px] text-white/40 mt-0.5">MediaPipe Hands 21-LM</div>
+      </div>
+      <div class="sk-card rounded-2xl p-4">
+        <div class="text-[11px] font-mono-code text-white/40 uppercase">Renderer FPS</div>
+        <div id="statFps" class="text-lg font-bold text-purple-300 mt-1">60 FPS Target</div>
+        <div class="text-[10px] text-white/40 mt-0.5">Dedicated RAF Loop</div>
+      </div>
+      <div class="sk-card rounded-2xl p-4">
+        <div class="text-[11px] font-mono-code text-white/40 uppercase">Standby Protocol</div>
+        <div id="statStandby" class="text-lg font-bold text-amber-300 mt-1">5s Palm Lock</div>
+        <div class="text-[10px] text-white/40 mt-0.5">Toggle Pause Engine</div>
+      </div>
+      <div class="sk-card rounded-2xl p-4">
+        <div class="text-[11px] font-mono-code text-white/40 uppercase">Spatial Latency</div>
+        <div id="statLatency" class="text-lg font-bold text-white mt-1">&lt; 15 ms</div>
+        <div class="text-[10px] text-white/40 mt-0.5">Sub-frame Interpolation</div>
+      </div>
+    </div>
+
+    <!-- Diagnostic Verification Checks -->
+    <div class="sk-dark rounded-3xl p-6 md:p-8 mb-8">
+      <h2 class="text-sm font-mono-code uppercase font-bold text-purple-300 tracking-wider mb-4 flex items-center justify-between">
+        <span>Component Health Verification Suite</span>
+        <span id="testsPassedCounter" class="text-xs text-white/40">0 / 7 Checks Passing</span>
+      </h2>
+      <div class="divide-y divide-white/5 space-y-3" id="checksList">
+        <!-- Check Items Dynamically Updated -->
+      </div>
+    </div>
+
+    <!-- Browser & Device Capabilities Telemetry -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      <div class="sk-card rounded-2xl p-5">
+        <h3 class="text-xs font-mono-code uppercase font-bold text-white/60 mb-3">Client Runtime Environment</h3>
+        <ul class="text-xs font-mono-code space-y-2 text-white/80" id="envList">
+          <li class="flex justify-between"><span>User Agent:</span><span id="envUA" class="text-white/50 text-right truncate max-w-[220px]">Detecting...</span></li>
+          <li class="flex justify-between"><span>WebGL Accelerated:</span><span id="envWebGL" class="text-emerald-400">Checking...</span></li>
+          <li class="flex justify-between"><span>WebRTC MediaDevices:</span><span id="envWebRTC" class="text-emerald-400">Checking...</span></li>
+          <li class="flex justify-between"><span>Screen Pixel Ratio:</span><span id="envDPR" class="text-purple-300">Detecting...</span></li>
+        </ul>
+      </div>
+      <div class="sk-card rounded-2xl p-5">
+        <h3 class="text-xs font-mono-code uppercase font-bold text-white/60 mb-3">Live Interactive Demo Self-Test</h3>
+        <p class="text-xs text-white/60 mb-3">Test local camera handshake directly within this sandbox without opening the main TV interface.</p>
+        <div class="flex items-center space-x-3">
+          <button id="testCamBtn" onclick="testCameraDirectly()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono-code font-bold uppercase tracking-wider text-white transition-all cursor-pointer">
+            Test Camera Permission
+          </button>
+          <span id="testCamResult" class="text-xs font-mono-code text-white/40">Ready to test</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs font-mono-code text-white/30 pt-4 border-t border-white/5">
+      Airemote Edge AI Diagnostics • KPN Studios • <span id="timestampSpan"></span>
+    </div>
+  </div>
+
+  <script>
+    const checks = [
+      { id: 'cdn-mediapipe-camera', name: 'MediaPipe Camera Utils CDN', desc: 'camera_utils.js availability and response time', check: async () => testUrl('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js') },
+      { id: 'cdn-mediapipe-hands', name: 'MediaPipe Hands JS Core Engine', desc: 'hands.js neural landmark detector library', check: async () => testUrl('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js') },
+      { id: 'cdn-mediapipe-wasm', name: 'MediaPipe WebAssembly Binary Assets', desc: 'hands_solution_packed_assets.data bundle', check: async () => testUrl('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands_solution_packed_assets.data') },
+      { id: 'cdn-tailwind', name: 'Tailwind UI CSS Engine', desc: 'Google static CDN tailwindcss.min.js bundle', check: async () => {
+        const t0 = performance.now();
+        try {
+          // gstatic.com blocks HEAD + CORS — use no-cors GET; opaque response = CDN reachable
+          await fetch('https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js', { method: 'GET', mode: 'no-cors', cache: 'no-cache' });
+          return { ok: true, latency: Math.round(performance.now() - t0) };
+        } catch(e) { return { ok: false }; }
+      } },
+      { id: 'local-assets-logo', name: 'Local Branding & Graphic Assets', desc: 'public/logo.png high-resolution spatial logo', check: async () => testUrl('public/logo.png') },
+      { id: 'local-assets-font', name: 'Typography Engine (Elgina Font)', desc: 'public/elgina.otf spatial display font package', check: async () => testUrl('public/elgina.otf') },
+      { id: 'browser-webrtc', name: 'Browser WebRTC & Camera API', desc: 'navigator.mediaDevices.getUserMedia capability check', check: async () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) }
+    ];
+
+    async function testUrl(url) {
+      const t0 = performance.now();
+      const res = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+      const lat = Math.round(performance.now() - t0);
+      if (res.ok || res.type === 'opaque') return { ok: true, latency: lat };
+      return { ok: false, status: res.status };
+    }
+
+    async function runAllChecks() {
+      const listEl = document.getElementById('checksList');
+      listEl.innerHTML = '';
+      let passed = 0;
+
+      document.getElementById('overallBadge').className = 'px-3 py-1.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-mono-code font-bold flex items-center space-x-2';
+      document.getElementById('overallBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-purple-400 animate-spin"></span><span>DIAGNOSTICS RUNNING...</span>';
+
+      for (const item of checks) {
+        const row = document.createElement('div');
+        row.className = 'pt-3 flex items-center justify-between';
+        row.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-white font-mono-code">${item.name}</div>
+            <div class="text-[11px] text-white/40 font-mono-code">${item.desc}</div>
+          </div>
+          <span id="badge-${item.id}" class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-white/5 text-white/50 border border-white/10">Checking...</span>
+        `;
+        listEl.appendChild(row);
+
+        try {
+          const res = await item.check();
+          const badge = document.getElementById(`badge-${item.id}`);
+          if (res === true || (res && res.ok)) {
+            passed++;
+            const latStr = res.latency ? ` (${res.latency}ms)` : '';
+            badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold';
+            badge.innerText = `PASS${latStr}`;
+          } else {
+            badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 font-bold';
+            badge.innerText = 'FAIL';
+          }
+        } catch(e) {
+          const badge = document.getElementById(`badge-${item.id}`);
+          badge.className = 'text-[11px] font-mono-code px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 font-bold';
+          badge.innerText = 'ERROR';
+        }
+
+        document.getElementById('testsPassedCounter').innerText = `${passed} / ${checks.length} Checks Passing`;
+      }
+
+      const overall = document.getElementById('overallBadge');
+      if (passed === checks.length) {
+        overall.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-mono-code font-bold flex items-center space-x-2';
+        overall.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>ALL SYSTEMS OPERATIONAL</span>';
+      } else {
+        overall.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono-code font-bold flex items-center space-x-2';
+        overall.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>DEGRADED PERFORMANCE</span>';
+      }
+    }
+
+    async function testCameraDirectly() {
+      const resEl = document.getElementById('testCamResult');
+      resEl.innerText = 'Requesting camera stream...';
+      resEl.className = 'text-xs font-mono-code text-purple-300';
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        resEl.innerText = 'Camera granted & active!';
+        resEl.className = 'text-xs font-mono-code text-emerald-400 font-bold';
+        stream.getTracks().forEach(t => t.stop());
+      } catch (err) {
+        resEl.innerText = `Denied: ${err.name || err.message}`;
+        resEl.className = 'text-xs font-mono-code text-red-400 font-bold';
+      }
+    }
+
+    // Initialize telemetry
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('envUA').innerText = navigator.userAgent;
+      document.getElementById('envDPR').innerText = window.devicePixelRatio ? `${window.devicePixelRatio}x` : '1x';
+      
+      try {
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        document.getElementById('envWebGL').innerText = gl ? 'Active (Hardware)' : 'Software / Disabled';
+      } catch(e) {
+        document.getElementById('envWebGL').innerText = 'Not Available';
+      }
+
+      document.getElementById('envWebRTC').innerText = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'Available (Ready)' : 'Not Supported';
+      document.getElementById('timestampSpan').innerText = new Date().toUTCString();
+
+      runAllChecks();
+    });
+  </script>
+</body>
+</html>

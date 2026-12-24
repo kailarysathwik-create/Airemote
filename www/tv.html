@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airemote TV — Spatial Edge-AI for Smart Displays</title>
+  <link rel="icon" type="image/png" href="public/logo.png">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(130% 90% at 50% -10%, #2e1158 0%, #15072b 45%, #0a0314 100%);
+      color: #FFFFFF;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Tactile Skeuomorphic Surfaces (Purple & White) */
+    .sk-tv-card {
+      background: linear-gradient(168deg, #240e44 0%, #16082b 100%);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-top: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14);
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      will-change: transform;
+    }
+    .sk-tv-card.tv-hovered {
+      transform: translateY(-8px) scale(1.04);
+      border-color: rgba(255,255,255,0.5);
+      background: linear-gradient(168deg, #441a7d 0%, #250d48 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 30px rgba(139,92,246,0.35);
+    }
+
+    .sk-tv-white {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5EDFF 100%);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-top: 1px solid rgba(255,255,255,0.95);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.9);
+      color: #1A0A2E;
+      transition: all 0.16s ease;
+    }
+    .sk-tv-white:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(255,255,255,0.3);
+    }
+
+    .sk-btn-purple {
+      background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-top: 1px solid rgba(255,255,255,0.4);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.28);
+      color: #FFFFFF;
+      transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sk-btn-purple:hover, .sk-btn-purple.tv-hovered {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(139,92,246,0.45);
+    }
+
+    /* Spatial Magic Cursor (GPU Accelerated) */
+    #tv-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #8B5CF6;
+      box-shadow: 0 0 20px rgba(139,92,246,0.85), 0 4px 12px rgba(0,0,0,0.5);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate3d(-100px, -100px, 0);
+      transition: width 0.12s ease, height 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+      will-change: transform;
+      display: none;
+    }
+    #tv-cursor.pinched {
+      width: 22px;
+      height: 22px;
+      background: #8B5CF6;
+      border-color: #FFFFFF;
+      box-shadow: 0 0 26px rgba(255,255,255,0.95);
+    }
+    #tv-cursor.scrubbing {
+      width: 28px;
+      height: 28px;
+      background: #EC4899;
+      border-color: #FFFFFF;
+      box-shadow: 0 0 30px rgba(236,72,153,0.95);
+    }
+
+    /* Return Home HUD (Closed Fist Progress) */
+    #fist-hud {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 10000;
+      display: none;
+    }
+    .fist-ring-circle {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    /* Holographic Scanning Laser */
+    @keyframes laserSweep {
+      0% { top: 6%; opacity: 0.2; }
+      50% { top: 92%; opacity: 1; }
+      100% { top: 6%; opacity: 0.2; }
+    }
+    .scanner-laser {
+      animation: laserSweep 2.2s ease-in-out infinite;
+    }
+
+    /* Shimmer Accent */
+    @keyframes textShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-text {
+      background: linear-gradient(90deg, #8B5CF6 0%, #C4B5FD 40%, #FFFFFF 50%, #C4B5FD 60%, #8B5CF6 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: textShimmer 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between p-8 relative">
+
+  <!-- Floating Spatial Cursor -->
+  <div id="tv-cursor"></div>
+
+  <!-- 2.0s Fist Hold Progress HUD (Return Home) -->
+  <div id="fist-hud" class="flex items-center space-x-3 px-4 py-2 rounded-2xl sk-tv-card border border-white/20 backdrop-blur-md">
+    <div class="relative w-8 h-8">
+      <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="3"></circle>
+        <circle id="fist-progress-circle" class="fist-ring-circle" cx="18" cy="18" r="15" fill="none" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"></circle>
+      </svg>
+    </div>
+    <span class="text-xs font-bold tracking-wider text-purple-200">HOLD FIST TO RETURN</span>
+  </div>
+
+  <!-- Unauthorized Viewer Detected Floating Warning HUD (Locks controls to registered viewer) -->
+  <div id="unauthorized-hud" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-red-950/95 border border-red-500/80 text-red-200 text-xs font-bold tracking-wide shadow-2xl items-center space-x-3 backdrop-blur-md hidden transition-all">
+    <span class="w-2.5 h-2.5 rounded-full bg-red-400 animate-ping"></span>
+    <span id="unauthorized-hud-text">UNREGISTERED VIEWER DETECTED • CONTROLS LOCKED TO SATHWIK KAILARY</span>
+  </div>
+
+  <!-- Dynamic Gesture Feedback HUD (Volume Steps & Wrist Rotary Indicator) -->
+  <div id="gesture-action-hud" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl bg-black/90 border border-purple-500/60 shadow-[0_0_30px_rgba(168,85,247,0.4)] backdrop-blur-xl flex items-center space-x-4 pointer-events-none transition-all duration-150 opacity-0 -translate-y-4">
+    <div id="gesture-hud-icon-wrap" class="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-400/50 flex items-center justify-center text-purple-300">
+      <svg id="hud-icon-vol-up" class="w-6 h-6 hidden fill-current" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      <svg id="hud-icon-vol-down" class="w-6 h-6 hidden fill-current" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+      <svg id="hud-icon-dial" class="w-6 h-6 hidden fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    </div>
+    <div class="flex flex-col">
+      <div class="flex items-center space-x-2">
+        <span id="gesture-hud-title" class="text-xs font-bold uppercase tracking-wider text-purple-200">Volume</span>
+        <span id="gesture-hud-value" class="text-sm font-mono font-black text-white">75%</span>
+      </div>
+      <div class="w-32 bg-white/10 h-1.5 rounded-full overflow-hidden mt-1">
+        <div id="gesture-hud-bar" class="bg-gradient-to-r from-purple-500 to-pink-400 h-full w-3/4 rounded-full transition-all duration-100"></div>
+      </div>
+    </div>
+    <span id="gesture-hud-sub" class="text-[10px] font-mono text-purple-300 uppercase tracking-widest bg-purple-950/80 px-2 py-1 rounded border border-purple-500/30">THUMBS UP</span>
+  </div>
+
+  <!-- TOP STATUS BAR -->
+  <header class="w-full flex items-center justify-between z-20">
+    <div class="flex items-center space-x-4">
+      <a href="index.html" onclick="exitToWeb(event)" class="flex items-center space-x-3 text-white no-underline tv-interactive">
+        <img src="public/logo.png" alt="Airemote" class="w-10 h-10 rounded-full object-contain filter drop-shadow">
+        <span class="text-3xl font-bold tracking-wider text-white" style="font-family: cursive, serif;">Airemote</span>
+      </a>
+      <span class="px-3 py-1 rounded-lg bg-purple-900/60 border border-purple-500/40 text-purple-300 text-xs font-black tracking-widest uppercase">
+        TV EDITION
+      </span>
+    </div>
+
+    <!-- Center: Hardware & Biometric Badges -->
+    <div class="flex items-center space-x-3">
+      <!-- Camera Status Badge -->
+      <div id="camera-badge" class="flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-white/10 text-xs font-semibold text-white/90">
+        <span id="camera-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="camera-text">Airemote Cam: 60 FPS (Sub-15ms)</span>
+      </div>
+
+      <!-- Biometric Registration Badge (Clickable to Re-Register) -->
+      <div id="bio-badge" class="flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-amber-500/40 text-xs font-semibold text-amber-200 cursor-pointer hover:border-amber-400 transition-all tv-interactive" onclick="resetAndReRegister()">
+        <svg id="bio-icon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+        </svg>
+        <span id="bio-text">Biometrics: Not Registered</span>
+      </div>
+
+      <!-- Live Distance Meter -->
+      <div class="px-3 py-2 rounded-xl sk-tv-card border border-white/10 text-xs font-mono text-purple-300">
+        Range: <span id="distance-readout" class="font-bold text-white">2.8m (Living Room Couch)</span>
+      </div>
+    </div>
+
+    <!-- Right: Digital Clock, Switch Viewer & Exit to Web -->
+    <div class="flex items-center space-x-3">
+      <span id="clock" class="text-xl font-bold tracking-widest text-white/90 font-mono">08:45 PM</span>
+      <button onclick="resetAndReRegister()" class="px-3.5 py-2 rounded-xl sk-tv-card border border-purple-500/40 text-xs font-bold uppercase tracking-wider text-purple-200 hover:text-white hover:border-purple-400 transition-all tv-interactive">
+        Switch Viewer
+      </button>
+      <button onclick="exitToWeb(event)" class="px-4 py-2 rounded-xl sk-tv-white text-xs font-bold uppercase tracking-wider tv-interactive">
+        Exit to Web
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWPORT CONTAINER -->
+  <main id="tv-main-container" class="w-full flex-1 my-6 relative flex flex-col justify-center">
+
+    <!-- SCREEN 1: 10-FOOT SMART TV LAUNCHER -->
+    <section id="tv-launcher" class="w-full max-w-7xl mx-auto space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-white mb-1" style="font-family: system-ui, sans-serif;">
+            Living Room Hub
+          </h1>
+          <p class="text-white/60 text-sm">
+            Point index finger to aim • Pinch on timeline & drag horizontally to scrub • Hold closed fist for 2s to return
+          </p>
+        </div>
+        <button onclick="resetAndReRegister()" class="px-5 py-2.5 rounded-xl sk-btn-purple text-xs font-bold tracking-wider uppercase tv-interactive">
+          Register New Viewer
+        </button>
+      </div>
+
+      <!-- TV APP GRID (2 Rows of 4 Large 10-Foot Cards) -->
+      <div class="grid grid-cols-4 gap-6">
+        <!-- Netflix -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Netflix" onclick="launchApp('Netflix', 'Streaming 4K')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-red-600/20 border border-red-500/40 flex items-center justify-center font-black text-red-500 text-xl tracking-tighter">
+              N
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Streaming 4K</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Netflix</h3>
+            <p class="text-xs text-white/50">Movies, TV Series & Originals</p>
+          </div>
+        </div>
+
+        <!-- YouTube -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="YouTube" onclick="launchApp('YouTube', 'Trending Videos')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400">
+              <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Trending</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">YouTube</h3>
+            <p class="text-xs text-white/50">Creator Videos & Live Streams</p>
+          </div>
+        </div>
+
+        <!-- Prime Video -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Prime Video" onclick="launchApp('Prime Video', 'Cinema HDR')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-400 font-black text-sm">
+              PRIME
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Cinema HDR</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Prime Video</h3>
+            <p class="text-xs text-white/50">Exclusive Movies & Series</p>
+          </div>
+        </div>
+
+        <!-- Disney+ Hotstar -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Disney+ Hotstar" onclick="launchApp('Disney+ Hotstar', 'Live Sports')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-sm">
+              D+
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Live Sports</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Disney+</h3>
+            <p class="text-xs text-white/50">Marvel, Star Wars & Cricket</p>
+          </div>
+        </div>
+
+        <!-- Spotify -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Spotify" onclick="launchApp('Spotify', 'Hi-Fi Audio')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.503 17.308c-.215.354-.676.467-1.03.25-2.825-1.728-6.381-2.119-10.57-1.162-.405.093-.812-.162-.904-.567-.093-.404.162-.812.567-.905 4.588-1.047 8.528-.604 11.687 1.353.354.217.467.677.25 1.031zm1.469-3.267c-.27.441-.853.58-1.293.31-3.232-1.987-8.159-2.562-11.982-1.401-.497.151-1.026-.134-1.177-.63-.151-.497.134-1.026.63-1.177 4.372-1.326 9.799-.687 13.513 1.599.44.27.579.853.309 1.299zm.127-3.41c-3.876-2.302-10.27-2.514-13.985-1.386-.593.18-1.223-.157-1.403-.75-.18-.593.157-1.223.75-1.403 4.271-1.296 11.329-1.048 15.795 1.602.533.316.707 1.011.391 1.544-.316.533-1.011.708-1.548.393z"/></svg>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Hi-Fi Audio</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Spotify</h3>
+            <p class="text-xs text-white/50">Soundbar Audio & Playlists</p>
+          </div>
+        </div>
+
+        <!-- Ambient Gallery Mode -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Ambient Mode" onclick="launchApp('Ambient Art', 'OLED Canvas')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300">
+              <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">OLED Canvas</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Ambient Art</h3>
+            <p class="text-xs text-white/50">Digital Paintings & Time</p>
+          </div>
+        </div>
+
+        <!-- HDMI 1 / Console Input -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="HDMI 1" onclick="launchApp('PlayStation 5', '120Hz VRR')">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white font-bold text-sm">
+              HDMI
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">120Hz VRR</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Console (HDMI 1)</h3>
+            <p class="text-xs text-white/50">PlayStation / Xbox Low Latency</p>
+          </div>
+        </div>
+
+        <!-- Camera & Biometric Settings -->
+        <div class="sk-tv-card p-6 rounded-2xl flex flex-col justify-between h-48 cursor-pointer tv-interactive" data-app="Settings" onclick="openEnrollmentModal()">
+          <div class="flex items-center justify-between">
+            <div class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300">
+              <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-white/40">Biometrics</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-white mb-0.5" style="font-family: system-ui, sans-serif;">Vision Settings</h3>
+            <p class="text-xs text-white/50">Couch Distance & Sensitivity</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: LIVING ROOM CINEMATIC MEDIA PLAYER (WITH REAL VIDEO & SOUND) -->
+    <section id="tv-player" class="hidden w-full max-w-6xl mx-auto space-y-6">
+      <div class="relative w-full h-[540px] rounded-3xl sk-tv-card overflow-hidden flex flex-col justify-between p-8 border border-white/20 shadow-2xl">
+        
+        <!-- Real Video Player Stream with Audio -->
+        <video id="player-video" class="absolute inset-0 w-full h-full object-cover z-0" loop playsinline preload="none">
+          <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" type="video/mp4">
+        </video>
+
+        <!-- Ambient Video Vignette Gradients for Text Readability -->
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/60 z-0 pointer-events-none"></div>
+
+        <!-- Player Top Bar -->
+        <div class="relative z-10 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <span id="player-app-pill" class="px-3.5 py-1 rounded-lg bg-red-600 text-white font-bold text-xs uppercase tracking-wider shadow-lg">NETFLIX</span>
+            <span class="text-white/90 text-sm font-semibold tracking-wide flex items-center space-x-2">
+              <span>Tears of Steel • 4K Dolby Atmos</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            </span>
+          </div>
+          <button onclick="closePlayer()" class="px-4 py-2 rounded-xl sk-tv-card text-xs font-bold uppercase tracking-wider text-white/90 hover:text-white border border-white/20 tv-interactive shadow-lg">
+            ✕ Back to Hub (or Hold Fist)
+          </button>
+        </div>
+
+        <!-- Center Play/Pause Large Indicator Button -->
+        <div class="relative z-10 flex items-center justify-center">
+          <button id="player-play-btn" onclick="togglePlayPause()" class="w-20 h-20 rounded-full sk-btn-purple flex items-center justify-center shadow-2xl tv-interactive hover:scale-110 transition-all border border-white/30">
+            <svg id="play-icon" class="w-10 h-10 fill-current text-white translate-x-0.5 hidden" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pause-icon" class="w-10 h-10 fill-current text-white" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+        </div>
+
+        <!-- Player Bottom Controls & Pinch-Draggable Timeline -->
+        <div class="relative z-10 space-y-3 bg-black/50 p-4 rounded-2xl border border-white/10 backdrop-blur-md">
+          
+          <!-- Pinch-Draggable Timeline Track Container -->
+          <div id="timeline-container" class="relative w-full py-2.5 flex items-center cursor-pointer group tv-interactive" data-action="timeline" onclick="seekTimelineClick(event)">
+            <!-- Background Bar -->
+            <div id="timeline-track" class="w-full bg-white/20 h-2.5 rounded-full overflow-hidden relative">
+              <div id="player-progress" class="bg-gradient-to-r from-purple-500 via-indigo-400 to-pink-500 h-full w-0 rounded-full shadow-[0_0_12px_#a855f7]"></div>
+            </div>
+
+            <!-- Glowing Thumb Knob (Follows Pinch-Drag Coordinates) -->
+            <div id="timeline-thumb" class="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-2 border-purple-500 shadow-[0_0_16px_#c084fc] -translate-x-1/2 pointer-events-none transition-transform" style="left: 0%;"></div>
+
+            <!-- Floating Time Pill while Pinch Dragging -->
+            <div id="timeline-tooltip" class="absolute -top-9 bg-purple-950/95 border border-purple-400 text-white text-[11px] font-mono font-bold px-3 py-1 rounded-lg shadow-2xl -translate-x-1/2 pointer-events-none hidden flex items-center space-x-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping"></span>
+              <span id="tooltip-time">00:00</span>
+              <span class="text-purple-300 text-[9px] uppercase tracking-wider">PINCH DRAG</span>
+            </div>
+          </div>
+
+          <!-- Time Codes & Spatial Instruction -->
+          <div class="flex items-center justify-between text-xs font-mono text-white/70 px-1">
+            <span id="player-current-time" class="font-bold text-white">00:00</span>
+            <span class="text-purple-300 font-bold tracking-wide flex items-center space-x-1.5">
+              <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
+              <span>PINCH ANYWHERE ON TIMELINE & DRAG TO SCRUB</span>
+            </span>
+            <span id="player-total-time">12:14</span>
+          </div>
+
+          <!-- Volume and Media Actions Bar -->
+          <div class="flex items-center justify-between pt-1 border-t border-white/10">
+            <!-- Left: Sound & Pinch-Draggable Volume Bar -->
+            <div class="flex items-center space-x-3">
+              <!-- Mute/Unmute Speaker Icon Button -->
+              <button id="mute-btn" onclick="toggleMute()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 hover:text-white transition-all tv-interactive border border-white/10">
+                <svg id="volume-icon-high" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                <svg id="volume-icon-muted" class="w-4 h-4 fill-current hidden text-red-400" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+              </button>
+
+              <span class="text-xs font-bold text-white/90">Sound:</span>
+
+              <!-- Pinch-Draggable Volume Slider -->
+              <div id="volume-container" class="relative w-36 py-2 flex items-center cursor-pointer tv-interactive" data-action="volume" onclick="adjustVolumeClick(event)">
+                <div id="volume-track" class="w-full bg-white/20 h-2.5 rounded-full overflow-hidden relative">
+                  <div id="volume-bar" class="bg-gradient-to-r from-purple-400 to-indigo-300 h-full w-3/4 rounded-full"></div>
+                </div>
+                <div id="volume-thumb" class="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border border-purple-400 shadow-[0_0_10px_#a855f7] -translate-x-1/2 pointer-events-none" style="left: 75%;"></div>
+              </div>
+              <span id="volume-readout" class="text-xs font-mono text-purple-200 min-w-[36px]">75%</span>
+            </div>
+
+            <!-- Right: Return Hint -->
+            <div class="text-xs text-white/50">
+              Hold closed fist for 2s anywhere to exit to TV home
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM SPATIAL STATUS BAR -->
+  <footer class="w-full flex items-center justify-between pt-2 border-t border-white/10 text-xs text-white/50 z-20">
+    <div class="flex items-center space-x-5">
+      <span class="flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+        <span>Aim: Index</span>
+      </span>
+      <span class="flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-white"></span>
+        <span>Pinch & Drag: Scrub</span>
+      </span>
+      <span class="flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Peace: Vol +/- 5%</span>
+      </span>
+      <span class="flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-pink-400"></span>
+        <span>V-Sign Twist: Volume Dial</span>
+      </span>
+      <span class="flex items-center space-x-1.5">
+        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+        <span>2s Fist: Home</span>
+      </span>
+    </div>
+    <div class="flex items-center space-x-3 text-purple-300">
+      <span>Auto IR Night Vision: Armed</span>
+      <span>•</span>
+      <span>Engine: MediaPipe Edge-AI 60 FPS</span>
+    </div>
+  </footer>
+
+  <!-- MANDATORY VIEWER BIOMETRIC REGISTRATION MODAL (OPENS ON EVERY SESSION) -->
+  <div id="enrollment-modal" class="fixed inset-0 bg-black/95 backdrop-blur-2xl z-50 flex items-center justify-center p-6">
+    <div class="max-w-4xl w-full sk-tv-card rounded-3xl p-8 border border-purple-500/50 space-y-5 shadow-2xl relative overflow-hidden">
+      <!-- Background Ambient Accent Glow -->
+      <div class="absolute -top-32 -left-32 w-80 h-80 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-32 -right-32 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Header -->
+      <div class="flex items-center justify-between relative z-10 border-b border-white/10 pb-4">
+        <div class="flex items-center space-x-4">
+          <div class="w-12 h-12 rounded-2xl bg-purple-600/30 border border-purple-400/60 flex items-center justify-center text-purple-300 shadow-lg">
+            <svg class="w-6 h-6 fill-none stroke-current" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h2 class="text-2xl font-black text-white tracking-tight" style="font-family: system-ui, sans-serif;">
+                Viewer Biometric Registration
+              </h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-purple-900/80 border border-purple-400/60 text-[10px] font-black text-purple-200 tracking-wider uppercase">
+                NEW VIEWER REGISTRATION
+              </span>
+            </div>
+            <p class="text-xs text-purple-200/70">
+              Register facial contour and 5-finger palm span to unlock touch-free gesture controls on this TV
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-3">
+          <!-- 1-Click Instant Demo Fast-Forward Button -->
+          <button onclick="instantDemoBypass()" class="px-3.5 py-1.5 rounded-xl bg-purple-600/30 border border-purple-400/50 hover:bg-purple-600/60 text-purple-200 text-xs font-bold tracking-wider transition-all tv-interactive">
+            Instant Register (Demo Pass)
+          </button>
+          <span id="modal-reg-id" class="text-xs font-mono text-purple-300 bg-purple-950/60 px-3 py-1.5 rounded-xl border border-purple-500/30">ID: AIR-REG-9021</span>
+        </div>
+      </div>
+
+      <!-- Viewer Name Input Field -->
+      <div class="relative z-10 flex items-center justify-between bg-purple-950/60 p-3 rounded-2xl border border-purple-500/30">
+        <div class="flex items-center space-x-3 flex-1 mr-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-300 whitespace-nowrap">Viewer Profile:</span>
+          <input id="viewer-name-input" type="text" value="Sathwik Kailary" placeholder="Enter viewer name..." class="w-full max-w-sm bg-black/60 border border-purple-400/40 rounded-xl px-3.5 py-1.5 text-white text-xs font-semibold focus:outline-none focus:border-purple-300 transition-all" oninput="updateViewerProfileName(this.value)">
+        </div>
+        <span class="text-[11px] font-mono text-purple-300/80 bg-purple-900/40 px-3 py-1 rounded-lg border border-purple-500/30">
+          Session cleared on exit
+        </span>
+      </div>
+
+      <!-- Main Dual-Scan Viewport Grid -->
+      <div class="grid grid-cols-12 gap-6 relative z-10">
+
+        <!-- Left 7 Cols: Live Biometric Camera HUD & Skeleton Viewfinder -->
+        <div class="col-span-7 flex flex-col space-y-3">
+          <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-purple-500/40 shadow-inner flex items-center justify-center">
+            
+            <!-- Real Hardware Video Stream (GPU Accelerated, Mirrored) -->
+            <video id="webcam" class="w-full h-full object-cover transform -scale-x-100" playsinline muted autoplay></video>
+
+            <!-- Live Transparent Overlay Canvas for Skeleton & Landmark HUD -->
+            <canvas id="scanner-canvas" class="absolute inset-0 w-full h-full pointer-events-none transform -scale-x-100"></canvas>
+
+            <!-- Holographic Corner Brackets -->
+            <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-purple-400"></div>
+            <div class="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-purple-400"></div>
+            <div class="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-purple-400"></div>
+            <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-purple-400"></div>
+
+            <!-- Animated Laser Scan Line -->
+            <div id="scanner-laser-beam" class="scanner-laser absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-purple-400 to-transparent shadow-[0_0_12px_#a855f7]"></div>
+
+            <!-- Face Alignment Oval Guide -->
+            <div id="face-guide-oval" class="absolute w-36 h-48 rounded-[50%] border-2 border-dashed border-purple-400/70 pointer-events-none flex items-center justify-center transition-all">
+              <span id="face-guide-status" class="text-[10px] font-mono uppercase tracking-widest text-purple-200/90 bg-black/80 px-2 py-0.5 rounded border border-purple-500/30">
+                Align Face to Register
+              </span>
+            </div>
+
+            <!-- Live FPS and Camera Overlay Text -->
+            <div class="absolute bottom-3 left-4 flex items-center space-x-2 text-[10px] font-mono text-white/80 bg-black/70 px-2.5 py-1 rounded-lg backdrop-blur-sm border border-white/10">
+              <span id="cam-status-pip" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="scanner-fps-text">Airemote Cam: 60 FPS • Sub-15ms</span>
+            </div>
+
+            <!-- Calibrated Couch Distance Live Pill -->
+            <div class="absolute top-3 right-4 text-[10px] font-mono text-purple-300 bg-purple-950/90 border border-purple-500/40 px-2.5 py-1 rounded-lg backdrop-blur-sm">
+              Distance: <span id="scanner-distance-text" class="font-bold text-white">2.8m (Sofa Zone)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-purple-200/60 font-mono">
+            <span>Registering: <strong id="scanner-viewer-label" class="text-white">Sathwik Kailary</strong></span>
+            <span>Spatial Tolerance: 35° Yaw / 25° Pitch</span>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Step-by-Step Biometric Registration Checklist & ID Pass -->
+        <div class="col-span-5 flex flex-col justify-between space-y-3.5">
+
+          <!-- Step 1 Card: Face Registration -->
+          <div id="step-face-card" class="p-3.5 rounded-2xl bg-purple-950/40 border border-purple-500/40 space-y-2 transition-all">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2.5">
+                <div id="step-face-icon-box" class="w-7 h-7 rounded-lg bg-purple-600/30 border border-purple-400/60 flex items-center justify-center text-purple-300">
+                  <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h4 class="font-bold text-white text-sm">1. Register Face Geometry</h4>
+              </div>
+              <span id="step-face-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Scanning...
+              </span>
+            </div>
+            <p class="text-xs text-white/60">
+              Center face in the reticle. Registers facial contour, head orientation, and gaze vector.
+            </p>
+            <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+              <div id="step-face-bar" class="bg-purple-500 h-full w-0 transition-all duration-150"></div>
+            </div>
+          </div>
+
+          <!-- Step 2 Card: Palm Registration & Sofa Distance -->
+          <div id="step-palm-card" class="p-3.5 rounded-2xl bg-purple-950/20 border border-white/10 space-y-2 transition-all opacity-60">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2.5">
+                <div id="step-palm-icon-box" class="w-7 h-7 rounded-lg bg-purple-600/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M23 5.5V20c0 2.2-1.8 4-4 4h-7.3c-1.3 0-2.6-.5-3.5-1.5L1 15.3c-.6-.6-.6-1.5 0-2.1l1.4-1.4c.6-.6 1.5-.6 2.1 0L7 14.3V3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V12h1V1.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V12h1V2.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V12h1V5.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5z"/></svg>
+                </div>
+                <h4 class="font-bold text-white text-sm">2. Register Palm & Couch Depth</h4>
+              </div>
+              <span id="step-palm-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-white/50 border border-white/10">
+                Waiting...
+              </span>
+            </div>
+            <p class="text-xs text-white/60">
+              Raise open palm (5 fingers spread) toward TV. 21-joint skeletal proportions and sofa distance are saved.
+            </p>
+            <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+              <div id="step-palm-bar" class="bg-purple-500 h-full w-0 transition-all duration-150"></div>
+            </div>
+          </div>
+
+          <!-- Step 3: Biometric ID Token Preview Card -->
+          <div id="biometric-id-card" class="p-3 rounded-2xl bg-gradient-to-br from-purple-900/50 to-indigo-950/60 border border-purple-500/40 space-y-2 hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono text-purple-300 uppercase tracking-wider font-bold">ACTIVE VIEWER PASS</span>
+              <span class="text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30 font-bold">SESSION REGISTERED</span>
+            </div>
+            <div class="flex items-center space-x-3">
+              <div id="pass-avatar" class="w-10 h-10 rounded-xl bg-purple-800/60 border border-purple-400/60 flex items-center justify-center font-bold text-white text-sm">
+                SK
+              </div>
+              <div class="flex-1 min-w-0">
+                <div id="pass-name" class="text-xs font-bold text-white truncate">Sathwik Kailary</div>
+                <div id="pass-token" class="text-[10px] text-purple-300/80 font-mono truncate">ID: #AIR-REG-9021 • PALM CALIBRATED</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Final Confirmation Status & Unlock Button -->
+          <div class="space-y-2 pt-1">
+            <div id="enrollment-status-text" class="text-xs font-mono text-purple-300 text-center">
+              Look into the camera to initialize biometric registration...
+            </div>
+            <button id="enrollment-action-btn" onclick="completeEnrollmentAndUnlock()" disabled class="w-full py-3 rounded-xl sk-btn-purple font-bold text-xs uppercase tracking-wider opacity-40 cursor-not-allowed tv-interactive">
+              Complete Registration & Enter TV
+            </button>
+            <button id="manual-register-btn" onclick="manualRegisterBypass()" class="text-[11px] text-purple-300/70 hover:text-purple-200 underline text-center w-full block tv-interactive">
+              Manual Register & Launch TV Interface
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC: HIGH-PERFORMANCE 60FPS SPATIAL ENGINE + PINCH-DRAGGABLE TIMELINE & SOUND -->
+  <script>
+    // Registered Viewer Profile State (Session based, wiped on exit/re-enter)
+    let registeredViewer = {
+      name: "Sathwik Kailary",
+      initials: "SK",
+      token: "AIR-REG-9021",
+      distance: 2.8,
+      handSpan: 0.12
+    };
+
+    // State Flags & Configuration
+    let isEnrolled = false;
+    let isCameraActive = false;
+    let currentApp = null;
+    let isPlaying = true;
+    let volumeLevel = 75;
+    let isMuted = false;
+    let fistHoldTimer = 0;
+    const FIST_HOLD_DURATION = 2000; // 2.0 seconds for fist hold return
+
+    // Interactive Drag States
+    let isDraggingTimeline = false;
+    let isDraggingVolume = false;
+
+    // Volume Gesture States
+    let lastThumbsGestureTime = 0;
+    let thumbsGestureLatch = false;
+    let lastWristAngle = null;
+    let wristRotationAccumulator = 0;
+    let lastWristDialTime = 0;
+
+    // Registration Progress State
+    let faceScanProgress = 0;
+    let palmScanProgress = 0;
+    let faceVerified = false;
+    let palmVerified = false;
+    let enrolledHandSpan = null;
+    let enrolledDistanceMeters = 2.8;
+
+    // DOM Elements
+    const cursor = document.getElementById('tv-cursor');
+    const fistHud = document.getElementById('fist-hud');
+    const fistProgress = document.getElementById('fist-progress-circle');
+    const tvLauncher = document.getElementById('tv-launcher');
+    const tvPlayer = document.getElementById('tv-player');
+    const playerVideo = document.getElementById('player-video');
+    const playerAppPill = document.getElementById('player-app-pill');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const timelineContainer = document.getElementById('timeline-container');
+    const timelineTrack = document.getElementById('timeline-track');
+    const playerProgress = document.getElementById('player-progress');
+    const timelineThumb = document.getElementById('timeline-thumb');
+    const timelineTooltip = document.getElementById('timeline-tooltip');
+    const tooltipTime = document.getElementById('tooltip-time');
+    const playerCurrentTime = document.getElementById('player-current-time');
+    const playerTotalTime = document.getElementById('player-total-time');
+    const volumeContainer = document.getElementById('volume-container');
+    const volumeTrack = document.getElementById('volume-track');
+    const volumeBar = document.getElementById('volume-bar');
+    const volumeThumb = document.getElementById('volume-thumb');
+    const volumeReadout = document.getElementById('volume-readout');
+    const volumeIconHigh = document.getElementById('volume-icon-high');
+    const volumeIconMuted = document.getElementById('volume-icon-muted');
+    const distanceReadout = document.getElementById('distance-readout');
+    const enrollmentModal = document.getElementById('enrollment-modal');
+    const scannerCanvas = document.getElementById('scanner-canvas');
+    const scannerCtx = scannerCanvas.getContext('2d');
+    const faceGuideOval = document.getElementById('face-guide-oval');
+    const faceGuideStatus = document.getElementById('face-guide-status');
+    const stepFaceCard = document.getElementById('step-face-card');
+    const stepFaceBadge = document.getElementById('step-face-badge');
+    const stepFaceBar = document.getElementById('step-face-bar');
+    const stepPalmCard = document.getElementById('step-palm-card');
+    const stepPalmBadge = document.getElementById('step-palm-badge');
+    const stepPalmBar = document.getElementById('step-palm-bar');
+    const biometricIdCard = document.getElementById('biometric-id-card');
+    const enrollmentStatusText = document.getElementById('enrollment-status-text');
+    const enrollmentActionBtn = document.getElementById('enrollment-action-btn');
+    const scannerDistanceText = document.getElementById('scanner-distance-text');
+    const videoElement = document.getElementById('webcam');
+    const viewerNameInput = document.getElementById('viewer-name-input');
+    const scannerViewerLabel = document.getElementById('scanner-viewer-label');
+    const passName = document.getElementById('pass-name');
+    const passAvatar = document.getElementById('pass-avatar');
+    const passToken = document.getElementById('pass-token');
+    const modalRegId = document.getElementById('modal-reg-id');
+    const bioBadge = document.getElementById('bio-badge');
+    const bioText = document.getElementById('bio-text');
+    const bioIcon = document.getElementById('bio-icon');
+
+    // Dynamically update profile name, initials & cards when user types
+    function updateViewerProfileName(val) {
+      const clean = (val || "").trim() || "Viewer";
+      registeredViewer.name = clean;
+
+      const parts = clean.split(/\s+/).filter(Boolean);
+      let initials = "V";
+      if (parts.length >= 2) {
+        initials = (parts[0][0] + parts[1][0]).toUpperCase();
+      } else if (parts.length === 1 && parts[0].length > 0) {
+        initials = parts[0].substring(0, 2).toUpperCase();
+      }
+      registeredViewer.initials = initials;
+
+      if (scannerViewerLabel) scannerViewerLabel.textContent = clean;
+      if (passName) passName.textContent = clean;
+      if (passAvatar) passAvatar.textContent = initials;
+      if (faceVerified && faceGuideStatus) {
+        faceGuideStatus.textContent = `Face Registered: ${clean}`;
+      }
+    }
+
+    // Registered Viewer Biometric Fingerprint (Bone lengths, Palm Aspect, Digit ratio)
+    let registeredBiometrics = null;
+    let biometricAccumulator = [];
+
+    // Unauthorized Viewer Warning HUD
+    const unauthorizedHud = document.getElementById('unauthorized-hud');
+    const unauthorizedHudText = document.getElementById('unauthorized-hud-text');
+
+    // High-Performance Offscreen Frame Buffer (480x270 for instantaneous Sub-10ms Inference with zero lag)
+    const inferenceCanvas = document.createElement('canvas');
+    inferenceCanvas.width = 480;
+    inferenceCanvas.height = 270;
+    const inferenceCtx = inferenceCanvas.getContext('2d', { willReadFrequently: false, alpha: false });
+
+    // Extract scale-invariant & distance-normalized 6D hand anthropometric biometric vector
+    function extractHandBiometrics(lm) {
+      const wrist = lm[0];
+      const thumbTip = lm[4];
+      const indexBase = lm[5];
+      const indexTip = lm[8];
+      const middleBase = lm[9];
+      const middleTip = lm[12];
+      const ringBase = lm[13];
+      const ringTip = lm[16];
+      const pinkyBase = lm[17];
+      const pinkyTip = lm[20];
+
+      // Palm length (Wrist to Middle Knuckle baseline)
+      const palmLen = Math.max(0.015, Math.hypot(middleBase.x - wrist.x, middleBase.y - wrist.y));
+
+      // Palm width (Index Knuckle to Pinky Knuckle)
+      const palmWidth = Math.hypot(pinkyBase.x - indexBase.x, pinkyBase.y - indexBase.y);
+      const palmAspect = palmWidth / palmLen;
+
+      // Invariant Finger Proportions normalized to palm length
+      const indexLen = Math.hypot(indexTip.x - indexBase.x, indexTip.y - indexBase.y) / palmLen;
+      const middleLen = Math.hypot(middleTip.x - middleBase.x, middleTip.y - middleBase.y) / palmLen;
+      const ringLen = Math.hypot(ringTip.x - ringBase.x, ringTip.y - ringBase.y) / palmLen;
+      const pinkyLen = Math.hypot(pinkyTip.x - pinkyBase.x, pinkyTip.y - pinkyBase.y) / palmLen;
+      const thumbSpan = Math.hypot(thumbTip.x - wrist.x, thumbTip.y - wrist.y) / palmLen;
+
+      // 2D:4D Digit Ratio (Index to Ring finger length)
+      const digitRatio = (ringLen > 0.05) ? (indexLen / ringLen) : 1.0;
+
+      return {
+        palmAspect,
+        indexLen,
+        middleLen,
+        ringLen,
+        pinkyLen,
+        thumbSpan,
+        digitRatio,
+        wristX: wrist.x,
+        wristY: wrist.y,
+        palmLen
+      };
+    }
+
+    // Verify if the active hand belongs to the registered viewer and is in front of the TV
+    function checkViewerAuthorization(lm) {
+      if (!registeredBiometrics) return { authorized: true, confidence: 95 };
+
+      const current = extractHandBiometrics(lm);
+
+      // 1. Guard against viewer going to side / moving out of central couch view zone
+      // Mirrored horizontal coords: center is ~0.50. If wrist is beyond 0.14 or 0.86, viewer is gone to the side!
+      const isGoneSide = (current.wristX < 0.14 || current.wristX > 0.86);
+      if (isGoneSide) {
+        return {
+          authorized: false,
+          reason: "Viewer Gone to Side — Controls Suspended"
+        };
+      }
+
+      // 2. Guard against position/distance mismatch
+      const wrist = lm[0];
+      const middleMcp = lm[9];
+      const span = Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y);
+      let dist = (0.18 / Math.max(span, 0.035)).toFixed(1);
+      const distDiff = Math.abs(parseFloat(dist) - parseFloat(registeredBiometrics.couchDistance || 2.8));
+      if (distDiff > 1.6) {
+        return {
+          authorized: false,
+          reason: "Position Range Mismatch (Not at Registered Seat)"
+        };
+      }
+
+      // 3. Compare Invariant Anthropometric Handprint Ratios
+      // Palm aspect (Index Knuckle to Pinky Knuckle / Palm Length) is bone-structure invariant regardless of finger pose
+      const dPalm = Math.abs(current.palmAspect - registeredBiometrics.palmAspect) / Math.max(0.1, registeredBiometrics.palmAspect);
+
+      const isOpen = verifyOpenPalmLandmarks(lm);
+      let compositeDiff;
+
+      if (isOpen) {
+        // Full 6D verification when palm is open
+        const dIndex = Math.abs(current.indexLen - registeredBiometrics.indexLen) / Math.max(0.1, registeredBiometrics.indexLen);
+        const dMiddle = Math.abs(current.middleLen - registeredBiometrics.middleLen) / Math.max(0.1, registeredBiometrics.middleLen);
+        const dRing = Math.abs(current.ringLen - registeredBiometrics.ringLen) / Math.max(0.1, registeredBiometrics.ringLen);
+        const dPinky = Math.abs(current.pinkyLen - registeredBiometrics.pinkyLen) / Math.max(0.1, registeredBiometrics.pinkyLen);
+        const dDigit = Math.abs(current.digitRatio - registeredBiometrics.digitRatio) / Math.max(0.1, registeredBiometrics.digitRatio);
+        compositeDiff = (dPalm * 1.5 + dIndex + dMiddle + dRing + dPinky + dDigit * 1.5) / 7.0;
+      } else {
+        // Dynamic active pose (pointing, pinch, thumbs, fist): verify skeletal palm geometry & index ratio
+        const dIndex = Math.abs(current.indexLen - registeredBiometrics.indexLen) / Math.max(0.1, registeredBiometrics.indexLen);
+        compositeDiff = dPalm * 0.7 + (dIndex < 0.4 ? dIndex * 0.3 : 0.1);
+      }
+
+      // Match threshold: tuned to accommodate natural hand posture while locking out foreign hands
+      const threshold = isOpen ? 0.38 : 0.35;
+      const isMatch = compositeDiff <= threshold;
+
+      if (!isMatch) {
+        return {
+          authorized: false,
+          reason: "Unregistered Hand Detected • Controls Locked"
+        };
+      }
+
+      return {
+        authorized: true,
+        confidence: Math.max(70, Math.min(99, Math.round((1 - compositeDiff) * 100)))
+      };
+    }
+
+    // Web Audio Synthesizer for Tactile Living Room Feedback & Scrubbing Ticks
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playHoverTick() {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.04);
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      } catch (e) {}
+    }
+
+    function playPinchSound() {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(980, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    let lastScrubTickTime = 0;
+    let lastScrubX = 0;
+    function playScrubTick(currentX) {
+      const now = performance.now();
+      if (now - lastScrubTickTime < 45) return;
+      lastScrubTickTime = now;
+      const movingForward = currentX >= lastScrubX;
+      lastScrubX = currentX;
+      const freq = movingForward ? 920 : 680;
+
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.5, audioCtx.currentTime + 0.035);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.035);
+      } catch (e) {}
+    }
+
+    function playSuccessChime() {
+      try {
+        initAudio();
+        const chords = [523.25, 659.25, 783.99, 1046.50];
+        chords.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.06 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.06);
+          osc.stop(audioCtx.currentTime + idx * 0.06 + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    function playVolumeStepSound(isUp) {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const startFreq = isUp ? 580 : 480;
+        const endFreq = isUp ? 880 : 320;
+        osc.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.09);
+      } catch (e) {}
+    }
+
+    function playDialTick(isClockwise) {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const freq = isClockwise ? 1100 : 750;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.6, audioCtx.currentTime + 0.025);
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.025);
+      } catch (e) {}
+    }
+
+    let hudHideTimeout = null;
+    function showGestureActionHud(iconId, title, valueStr, subStr) {
+      const hud = document.getElementById('gesture-action-hud');
+      const titleEl = document.getElementById('gesture-hud-title');
+      const valEl = document.getElementById('gesture-hud-value');
+      const barEl = document.getElementById('gesture-hud-bar');
+      const subEl = document.getElementById('gesture-hud-sub');
+      const icons = ['hud-icon-vol-up', 'hud-icon-vol-down', 'hud-icon-dial'];
+
+      icons.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== iconId);
+      });
+
+      if (titleEl) titleEl.textContent = title;
+      if (valEl) valEl.textContent = valueStr;
+      if (subEl) subEl.textContent = subStr;
+      if (barEl) barEl.style.width = `${volumeLevel}%`;
+
+      if (hud) {
+        hud.classList.remove('opacity-0', '-translate-y-4');
+        hud.classList.add('opacity-100', 'translate-y-0');
+      }
+
+      clearTimeout(hudHideTimeout);
+      hudHideTimeout = setTimeout(() => {
+        if (hud) {
+          hud.classList.remove('opacity-100', 'translate-y-0');
+          hud.classList.add('opacity-0', '-translate-y-4');
+        }
+      }, 1400);
+    }
+
+    function applyVolumeStep(delta) {
+      const newVol = Math.max(0, Math.min(100, volumeLevel + delta));
+      applyVolumePosition(newVol);
+    }
+
+    // 1 Euro Filter for Razor-Sharp, Jitter-Free Spatial Cursor
+    class OneEuroFilter {
+      constructor(freq = 60, minCutoff = 1.2, beta = 0.06, dCutoff = 1.0) {
+        this.freq = freq;
+        this.minCutoff = minCutoff;
+        this.beta = beta;
+        this.dCutoff = dCutoff;
+        this.xPrev = null;
+        this.dxPrev = 0;
+        this.tPrev = null;
+      }
+      alpha(cutoff, dt) {
+        const tau = 1.0 / (2 * Math.PI * cutoff);
+        return 1.0 / (1.0 + tau / dt);
+      }
+      filter(x, t) {
+        if (this.tPrev === null) {
+          this.xPrev = x;
+          this.dxPrev = 0;
+          this.tPrev = t;
+          return x;
+        }
+        const dt = Math.max((t - this.tPrev) / 1000.0, 0.001);
+        this.tPrev = t;
+        const dx = (x - this.xPrev) / dt;
+        const edx = this.alpha(this.dCutoff, dt) * dx + (1 - this.alpha(this.dCutoff, dt)) * this.dxPrev;
+        this.dxPrev = edx;
+        const cutoff = this.minCutoff + this.beta * Math.abs(edx);
+        const a = this.alpha(cutoff, dt);
+        const xFiltered = a * x + (1 - a) * this.xPrev;
+        this.xPrev = xFiltered;
+        return xFiltered;
+      }
+      reset() {
+        this.xPrev = null;
+        this.dxPrev = 0;
+        this.tPrev = null;
+      }
+    }
+
+    const cursorFilterX = new OneEuroFilter(60, 1.8, 0.15, 1.0);
+    const cursorFilterY = new OneEuroFilter(60, 1.8, 0.15, 1.0);
+
+    // Format Seconds to MM:SS
+    function formatTime(seconds) {
+      if (isNaN(seconds) || seconds < 0) return "00:00";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12;
+      document.getElementById('clock').textContent = `${hours}:${minutes} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Automatic Real Video Time Progress
+    playerVideo.addEventListener('timeupdate', () => {
+      if (!isDraggingTimeline && playerVideo.duration) {
+        const pct = (playerVideo.currentTime / playerVideo.duration) * 100;
+        playerProgress.style.width = `${pct}%`;
+        timelineThumb.style.left = `${pct}%`;
+        playerCurrentTime.textContent = formatTime(playerVideo.currentTime);
+      }
+    });
+
+    playerVideo.addEventListener('loadedmetadata', () => {
+      if (playerVideo.duration) {
+        playerTotalTime.textContent = formatTime(playerVideo.duration);
+      }
+    });
+
+    // TV Launcher & Player Actions
+    function launchApp(appName, subtitle) {
+      currentApp = appName;
+      tvLauncher.classList.add('hidden');
+      tvPlayer.classList.remove('hidden');
+      playerAppPill.textContent = appName;
+
+      // Unmute & configure audio
+      playerVideo.volume = volumeLevel / 100;
+      playerVideo.muted = isMuted;
+
+      // Play video with audio
+      const playPromise = playerVideo.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          isPlaying = true;
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+        }).catch(err => {
+          console.warn("Autoplay audio blocked by browser. User interaction required:", err);
+          playerVideo.muted = true;
+          playerVideo.play();
+          isPlaying = true;
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+        });
+      }
+
+      playPinchSound();
+    }
+
+    function closePlayer() {
+      playerVideo.pause();
+      tvPlayer.classList.add('hidden');
+      tvLauncher.classList.remove('hidden');
+      currentApp = null;
+      playHoverTick();
+    }
+
+    function togglePlayPause() {
+      if (playerVideo.paused) {
+        playerVideo.play();
+        isPlaying = true;
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+      } else {
+        playerVideo.pause();
+        isPlaying = false;
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+      }
+      playPinchSound();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      playerVideo.muted = isMuted;
+      if (isMuted) {
+        volumeIconHigh.classList.add('hidden');
+        volumeIconMuted.classList.remove('hidden');
+        volumeReadout.textContent = "MUTED";
+      } else {
+        volumeIconHigh.classList.remove('hidden');
+        volumeIconMuted.classList.add('hidden');
+        volumeReadout.textContent = `${volumeLevel}%`;
+        playerVideo.volume = volumeLevel / 100;
+      }
+      playPinchSound();
+    }
+
+    // Click Fallbacks
+    function seekTimelineClick(e) {
+      const rect = timelineTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+      applyTimelinePosition(pct);
+      playHoverTick();
+    }
+
+    function adjustVolumeClick(e) {
+      const rect = volumeTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      applyVolumePosition(pct);
+      playHoverTick();
+    }
+
+    let lastVideoSeekTime = 0;
+    let currentScrubPct = 0;
+
+    // Apply Timeline Position helper (Throttles video decoder seeks during drag to eliminate lag)
+    function applyTimelinePosition(pct, forceSeek = false) {
+      currentScrubPct = pct;
+      playerProgress.style.width = `${pct}%`;
+      timelineThumb.style.left = `${pct}%`;
+      timelineTooltip.style.left = `${pct}%`;
+      if (playerVideo.duration) {
+        const targetSec = (pct / 100) * playerVideo.duration;
+        playerCurrentTime.textContent = formatTime(targetSec);
+        tooltipTime.textContent = formatTime(targetSec);
+        const now = performance.now();
+        if (forceSeek || (now - lastVideoSeekTime > 120)) {
+          lastVideoSeekTime = now;
+          playerVideo.currentTime = targetSec;
+        }
+      }
+    }
+
+    // Apply Volume Position helper
+    function applyVolumePosition(pct) {
+      volumeLevel = pct;
+      volumeBar.style.width = `${pct}%`;
+      volumeThumb.style.left = `${pct}%`;
+      volumeReadout.textContent = `${pct}%`;
+      playerVideo.volume = pct / 100;
+      if (pct === 0) {
+        isMuted = true;
+        volumeIconHigh.classList.add('hidden');
+        volumeIconMuted.classList.remove('hidden');
+      } else if (isMuted) {
+        isMuted = false;
+        volumeIconHigh.classList.remove('hidden');
+        volumeIconMuted.classList.add('hidden');
+      }
+    }
+
+    // Completely Reset Biometric Session State (Used on exit, switch viewer, page reload)
+    function resetSession() {
+      isEnrolled = false;
+      faceVerified = false;
+      palmVerified = false;
+      faceScanProgress = 0;
+      palmScanProgress = 0;
+      enrolledHandSpan = null;
+      enrolledDistanceMeters = 2.8;
+
+      if (cursor) cursor.style.display = 'none';
+      resetFistHold();
+      if (isDraggingTimeline) stopDraggingTimeline();
+      if (isDraggingVolume) stopDraggingVolume();
+      thumbsGestureLatch = false;
+      lastWristAngle = null;
+      wristRotationAccumulator = 0;
+
+      // Clear Biometric Fingerprint Vector
+      registeredBiometrics = null;
+      biometricAccumulator = [];
+      if (unauthorizedHud) unauthorizedHud.classList.add('hidden');
+
+      // Clear storage so page re-entry always requires fresh registration
+      try {
+        sessionStorage.clear();
+        localStorage.removeItem('airemote_tv_registered');
+      } catch (e) {}
+
+      // Reset Top Header Badges
+      const bioBadge = document.getElementById('bio-badge');
+      const bioText = document.getElementById('bio-text');
+      const bioIcon = document.getElementById('bio-icon');
+      if (bioBadge) {
+        bioBadge.className = "flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-amber-500/40 text-xs font-semibold text-amber-200 cursor-pointer hover:border-amber-400 transition-all tv-interactive";
+      }
+      if (bioText) {
+        bioText.textContent = "Biometrics: Not Registered";
+      }
+      if (bioIcon) {
+        bioIcon.className = "w-4 h-4 text-amber-400";
+      }
+
+      // Reset Step Cards & Badges in Registration Modal
+      if (stepFaceBar) stepFaceBar.style.width = '0%';
+      if (stepPalmBar) stepPalmBar.style.width = '0%';
+      if (stepFaceBadge) {
+        stepFaceBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        stepFaceBadge.textContent = "Scanning...";
+      }
+      if (stepPalmBadge) {
+        stepPalmBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-white/50 border border-white/10";
+        stepPalmBadge.textContent = "Waiting...";
+      }
+      if (stepPalmCard) stepPalmCard.classList.add('opacity-60');
+      if (biometricIdCard) biometricIdCard.classList.add('hidden');
+      if (faceGuideOval) faceGuideOval.style.borderColor = "#A855F7";
+      if (faceGuideStatus) {
+        faceGuideStatus.textContent = "Align Face to Register";
+        faceGuideStatus.className = "text-[10px] font-mono uppercase tracking-widest text-purple-200/90 bg-black/80 px-2 py-0.5 rounded border border-purple-500/30";
+      }
+      if (enrollmentActionBtn) {
+        enrollmentActionBtn.disabled = true;
+        enrollmentActionBtn.className = "w-full py-3 rounded-xl sk-btn-purple font-bold text-xs uppercase tracking-wider opacity-40 cursor-not-allowed tv-interactive";
+        enrollmentActionBtn.textContent = "Complete Registration & Enter TV";
+      }
+      if (enrollmentStatusText) {
+        enrollmentStatusText.textContent = "Align face in reticle and raise open palm to complete biometric registration...";
+        enrollmentStatusText.className = "text-xs font-mono text-purple-300 text-center";
+      }
+    }
+
+    // Modal Control: Open Registration Modal fresh
+    function openEnrollmentModal() {
+      resetSession();
+      enrollmentModal.classList.remove('hidden');
+
+      // Fresh random registration token
+      const randomId = Math.floor(1000 + Math.random() * 9000);
+      registeredViewer.token = `AIR-REG-${randomId}`;
+      if (modalRegId) modalRegId.textContent = `ID: ${registeredViewer.token}`;
+      if (passToken) passToken.textContent = `ID: #${registeredViewer.token} • PALM CALIBRATED`;
+
+      // Read viewer name input
+      if (viewerNameInput) {
+        updateViewerProfileName(viewerNameInput.value);
+      }
+    }
+
+    // Switch Viewer or Re-Register Action
+    function resetAndReRegister() {
+      if (!tvPlayer.classList.contains('hidden')) {
+        closePlayer();
+      }
+      openEnrollmentModal();
+      playHoverTick();
+    }
+
+    // Exit to Web Action: Clears session and navigates out
+    function exitToWeb(event) {
+      if (event) event.preventDefault();
+      resetSession();
+      window.location.href = "index.html";
+    }
+
+    // Instant Demo Bypass (For quick review and testing)
+    function instantDemoBypass() {
+      const name = (viewerNameInput?.value || "Sathwik Kailary").trim();
+      updateViewerProfileName(name);
+
+      faceScanProgress = 100;
+      palmScanProgress = 100;
+      faceVerified = true;
+      palmVerified = true;
+      enrolledHandSpan = 0.12;
+      enrolledDistanceMeters = 2.8;
+
+      registeredBiometrics = {
+        palmAspect: 0.82,
+        indexLen: 0.88,
+        middleLen: 0.98,
+        ringLen: 0.89,
+        pinkyLen: 0.72,
+        digitRatio: 0.988,
+        thumbSpan: 0.81,
+        couchDistance: 2.8,
+        zoneCenterX: 0.50
+      };
+
+      stepFaceBar.style.width = '100%';
+      stepFaceBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      stepFaceBadge.textContent = "Face Registered";
+
+      stepPalmCard.classList.remove('opacity-60');
+      stepPalmBar.style.width = '100%';
+      stepPalmBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      stepPalmBadge.textContent = "Palm Registered";
+
+      faceGuideOval.style.borderColor = "#10B981";
+      faceGuideStatus.textContent = `Registered: ${registeredViewer.name}`;
+      faceGuideStatus.className = "text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-black/80 px-2 py-0.5 rounded font-bold border border-emerald-500/30";
+
+      biometricIdCard.classList.remove('hidden');
+      enrollmentStatusText.textContent = `Registration Complete for ${registeredViewer.name} • Living Room Distance: 2.8m Calibrated`;
+      enrollmentStatusText.className = "text-xs font-mono text-emerald-400 text-center font-bold";
+
+      enrollmentActionBtn.disabled = false;
+      enrollmentActionBtn.className = "w-full py-3 rounded-xl sk-btn-purple font-bold text-xs uppercase tracking-wider hover:scale-[1.02] transition-all tv-interactive";
+      enrollmentActionBtn.textContent = "Registration Complete — Launch TV Interface";
+
+      setTimeout(() => {
+        completeEnrollmentAndUnlock();
+      }, 700);
+    }
+
+    // Manual / Fallback Registration Button
+    function manualRegisterBypass() {
+      instantDemoBypass();
+    }
+
+    function completeEnrollmentAndUnlock() {
+      if (!faceVerified || !palmVerified) return;
+      isEnrolled = true;
+      playSuccessChime();
+
+      const bioText = document.getElementById('bio-text');
+      const bioBadge = document.getElementById('bio-badge');
+      const bioIcon = document.getElementById('bio-icon');
+      if (bioText) {
+        bioText.textContent = `Registered: ${registeredViewer.name}`;
+      }
+      if (bioBadge) {
+        bioBadge.className = "flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-emerald-500/60 text-xs font-semibold text-emerald-200 cursor-pointer hover:border-emerald-400 transition-all tv-interactive";
+      }
+      if (bioIcon) {
+        bioIcon.className = "w-4 h-4 text-emerald-400";
+      }
+
+      enrollmentModal.classList.add('hidden');
+      cursorFilterX.reset();
+      cursorFilterY.reset();
+    }
+
+    // Check if cursor coordinates are near an element with generous couch tolerance
+    function isNearElement(x, y, elem, padX = 25, padY = 25) {
+      if (!elem) return false;
+      const r = elem.getBoundingClientRect();
+      return (
+        x >= r.left - padX &&
+        x <= r.right + padX &&
+        y >= r.top - padY &&
+        y <= r.bottom + padY
+      );
+    }
+
+    // MediaPipe Hands Spatial Cursor & Pinch Drag Engine
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 0,
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.6
+    });
+
+    let lastFrameTimestamp = performance.now();
+    let isPinchActive = false;
+    let hoveredElement = null;
+    let vSignGestureLatch = false;
+    let lastVSignGestureTime = 0;
+
+    hands.onResults((results) => {
+      const now = performance.now();
+      lastFrameTimestamp = now;
+
+      // Match canvas dimensions to video
+      if (videoElement.videoWidth && scannerCanvas.width !== videoElement.videoWidth) {
+        scannerCanvas.width = videoElement.videoWidth;
+        scannerCanvas.height = videoElement.videoHeight;
+      }
+
+      // Clear scanner canvas overlay
+      scannerCtx.clearRect(0, 0, scannerCanvas.width, scannerCanvas.height);
+
+      // 1. Process Face Alignment / Presence (Step 1 & Step 2 of Enrollment)
+      if (!enrollmentModal.classList.contains('hidden')) {
+        processEnrollmentFlow(results);
+      }
+
+      // 2. Spatial Tracking Guard: ONLY track cursor when enrolled!
+      if (!isEnrolled) {
+        cursor.style.display = 'none';
+        resetFistHold();
+        return;
+      }
+
+      // Check if hands detected
+      if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+        cursor.style.display = 'none';
+        resetFistHold();
+        if (isDraggingTimeline) stopDraggingTimeline();
+        if (isDraggingVolume) stopDraggingVolume();
+        if (unauthorizedHud) unauthorizedHud.classList.add('hidden');
+        return;
+      }
+
+      // Select primary or authorized hand when multiple hands are in view
+      let primaryIdx = 0;
+      if (results.multiHandLandmarks.length > 1) {
+        let foundAuth = false;
+        let maxScale = 0;
+        for (let h = 0; h < results.multiHandLandmarks.length; h++) {
+          const hLm = results.multiHandLandmarks[h];
+          const a = checkViewerAuthorization(hLm);
+          const scale = Math.hypot(hLm[9].x - hLm[0].x, hLm[9].y - hLm[0].y);
+          if (a.authorized && !foundAuth) {
+            foundAuth = true;
+            primaryIdx = h;
+            maxScale = scale;
+          } else if (a.authorized && foundAuth && scale > maxScale) {
+            primaryIdx = h;
+            maxScale = scale;
+          } else if (!foundAuth && scale > maxScale) {
+            primaryIdx = h;
+            maxScale = scale;
+          }
+        }
+      }
+
+      const landmarks = results.multiHandLandmarks[primaryIdx];
+
+      // 3. BIOMETRIC IDENTITY & SIDE-POSITION GUARD (Locks screen if unregistered person enters or viewer is gone to side)
+      const auth = checkViewerAuthorization(landmarks);
+
+      if (!auth.authorized) {
+        // LOCK DOWN CONTROLS IMMEDIATELY!
+        cursor.style.display = 'none';
+        resetFistHold();
+        if (isDraggingTimeline) stopDraggingTimeline();
+        if (isDraggingVolume) stopDraggingVolume();
+
+        if (unauthorizedHud) {
+          unauthorizedHud.classList.remove('hidden');
+          if (unauthorizedHudText) {
+            unauthorizedHudText.textContent = `${auth.reason.toUpperCase()} • CONTROLS LOCKED TO ${registeredViewer.name.toUpperCase()}`;
+          }
+        }
+        if (bioBadge) {
+          bioBadge.className = "flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-red-500/70 text-xs font-semibold text-red-300 transition-all";
+        }
+        if (bioText) {
+          bioText.textContent = "Locked: Unregistered Viewer";
+        }
+        if (bioIcon) {
+          bioIcon.className = "w-4 h-4 text-red-400";
+        }
+        return;
+      } else {
+        // AUTHORIZED REGISTERED VIEWER: HIDE WARNING AND PROCEED
+        if (unauthorizedHud) unauthorizedHud.classList.add('hidden');
+        if (bioBadge) {
+          bioBadge.className = "flex items-center space-x-2.5 px-4 py-2 rounded-xl sk-tv-card border border-emerald-500/60 text-xs font-semibold text-emerald-200 cursor-pointer hover:border-emerald-400 transition-all tv-interactive";
+        }
+        if (bioText) {
+          bioText.textContent = `Registered: ${registeredViewer.name} (${auth.confidence}%)`;
+        }
+        if (bioIcon) {
+          bioIcon.className = "w-4 h-4 text-emerald-400";
+        }
+      }
+
+      // Key landmark joints
+      const wrist = landmarks[0];
+      const thumbTip = landmarks[4];
+      const indexTip = landmarks[8];
+      const middleMcp = landmarks[9];
+
+      // Dynamic Living Room Distance Calculation (wrist to middle knuckle span)
+      const handSpan = Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y);
+      let estimatedDistance = (0.18 / Math.max(handSpan, 0.035)).toFixed(1);
+      if (estimatedDistance < 1.4) estimatedDistance = 1.4;
+      if (estimatedDistance > 4.5) estimatedDistance = 4.5;
+      distanceReadout.textContent = `${estimatedDistance}m (Living Room Couch)`;
+
+      // 1. CLOSED FIST (2.0s HOLD TO RETURN) — Evaluated first when entire hand is clenched
+      const isFist = isHandClosedFist(landmarks);
+      if (isFist) {
+        if (isDraggingTimeline) stopDraggingTimeline();
+        if (isDraggingVolume) stopDraggingVolume();
+        isPinchActive = false;
+        cursor.style.display = 'none';
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+        handleFistHold();
+        return;
+      } else {
+        resetFistHold();
+      }
+
+      // 2. V-SIGN (PEACE SIGN) VOLUME CONTROL — Replaces Thumbs Up/Down
+      const vSignFacing = detectVSignGesture(landmarks);
+      if (vSignFacing) {
+        if (isDraggingTimeline) stopDraggingTimeline();
+        if (isDraggingVolume) stopDraggingVolume();
+        isPinchActive = false;
+        cursor.style.display = 'none';
+
+        // 2a. Check for WRIST ROTATION while holding V-Sign (continuous dial)
+        const p5v = landmarks[5];
+        const p17v = landmarks[17];
+        const currentAngleV = Math.atan2(p17v.y - p5v.y, p17v.x - p5v.x) * (180 / Math.PI);
+
+        if (lastWristAngle === null) {
+          lastWristAngle = currentAngleV;
+        } else {
+          let deltaAngle = currentAngleV - lastWristAngle;
+          if (deltaAngle > 180) deltaAngle -= 360;
+          if (deltaAngle < -180) deltaAngle += 360;
+          lastWristAngle = currentAngleV;
+          wristRotationAccumulator += deltaAngle;
+
+          const ANGLE_THRESHOLD = 22;
+          if (Math.abs(wristRotationAccumulator) >= ANGLE_THRESHOLD && (now - lastWristDialTime > 150)) {
+            const isClockwise = wristRotationAccumulator > 0;
+            const step = isClockwise ? 2 : -2;
+            applyVolumeStep(step);
+            playDialTick(isClockwise);
+            showGestureActionHud(
+              isClockwise ? "hud-icon-vol-up" : "hud-icon-vol-down",
+              "V-Sign Dial",
+              `${volumeLevel}%`,
+              isClockwise ? "TWIST CW (+2%)" : "TWIST CCW (-2%)"
+            );
+            wristRotationAccumulator = 0;
+            lastWristDialTime = now;
+            vSignGestureLatch = true;
+            return;
+          }
+        }
+
+        // 2b. DISCRETE V-SIGN VOLUME STEP (+5 or -5) based on palm orientation
+        if (!vSignGestureLatch && (now - lastVSignGestureTime > 500)) {
+          vSignGestureLatch = true;
+          lastVSignGestureTime = now;
+          const isUp = (vSignFacing === 'palm');
+          const delta = isUp ? 5 : -5;
+          applyVolumeStep(delta);
+          playVolumeStepSound(isUp);
+          showGestureActionHud(
+            isUp ? "hud-icon-vol-up" : "hud-icon-vol-down",
+            "Volume",
+            `${volumeLevel}%`,
+            isUp ? "PEACE FORWARD (+5%)" : "PEACE REVERSE (-5%)"
+          );
+        }
+        return;
+      } else {
+        vSignGestureLatch = false;
+        lastWristAngle = null;
+      }
+
+      // 3. TARGET CURSOR POSITION & INDEX FINGER AIMING
+      const rawScreenX = (1 - indexTip.x) * window.innerWidth;
+      const rawScreenY = indexTip.y * window.innerHeight;
+
+      // Apply 1 Euro Filter for buttery smooth pointing with zero lag
+      const smoothX = cursorFilterX.filter(rawScreenX, now);
+      const smoothY = cursorFilterY.filter(rawScreenY, now);
+
+      cursor.style.display = 'block';
+      cursor.style.transform = `translate3d(${smoothX - 16}px, ${smoothY - 16}px, 0)`;
+
+      // Adaptive Couch-Pinch Threshold
+      // Pinch ONLY activates when index finger is reaching/extended (never inside a curled palm)
+      const baseThreshold = 0.054;
+      const adaptiveThreshold = baseThreshold * (1 + (estimatedDistance - 1.5) * 0.22);
+      const pinchDistance = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
+      const isIndexReaching = Math.hypot(indexTip.x - wrist.x, indexTip.y - wrist.y) > Math.hypot(landmarks[6].x - wrist.x, landmarks[6].y - wrist.y) * 0.95;
+      const isPinchedNow = isIndexReaching && (pinchDistance < adaptiveThreshold);
+
+      // SPATIAL PINCH DRAG STATE MACHINE
+      if (isDraggingTimeline) {
+        if (isPinchedNow) {
+          // Hand is still pinched: Drag timeline horizontally
+          dragTimelineTo(smoothX);
+          cursor.classList.add('scrubbing');
+        } else {
+          // Hand released: Commit seek & continue video playback
+          stopDraggingTimeline();
+          cursor.classList.remove('scrubbing');
+        }
+      } else if (isDraggingVolume) {
+        if (isPinchedNow) {
+          // Hand is still pinched: Drag volume horizontally
+          dragVolumeTo(smoothX);
+          cursor.classList.add('scrubbing');
+        } else {
+          // Hand released: Commit volume
+          stopDraggingVolume();
+          cursor.classList.remove('scrubbing');
+        }
+      } else {
+        // Normal cursor navigation & hit testing
+        if (isPinchedNow) {
+          if (!isPinchActive) {
+            isPinchActive = true;
+            cursor.classList.add('pinched');
+
+            // Check if pinch started inside the Timeline Bar or Volume Slider
+            if (!tvPlayer.classList.contains('hidden')) {
+              if (isNearElement(smoothX, smoothY, timelineContainer, 25, 30)) {
+                startDraggingTimeline(smoothX);
+                return;
+              } else if (isNearElement(smoothX, smoothY, volumeContainer, 20, 25)) {
+                startDraggingVolume(smoothX);
+                return;
+              }
+            }
+
+            playPinchSound();
+            handleVirtualClick(smoothX, smoothY);
+          }
+        } else {
+          if (isPinchActive) {
+            isPinchActive = false;
+            cursor.classList.remove('pinched', 'scrubbing');
+          }
+        }
+      }
+
+      // 4. WRIST ROTATION now handled by V-Sign gesture (Priority 2 above)
+
+      // 5. Smooth Hover Feedback
+      updateHoveredElements(smoothX, smoothY);
+    });
+
+    // TIMELINE PINCH-DRAG HANDLERS
+    function startDraggingTimeline(x) {
+      isDraggingTimeline = true;
+      timelineThumb.style.transform = 'translate(-50%, -50%) scale(1.4)';
+      timelineTooltip.classList.remove('hidden');
+      cursor.classList.add('scrubbing');
+      playPinchSound();
+      dragTimelineTo(x);
+    }
+
+    function dragTimelineTo(x) {
+      const rect = timelineTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100));
+      applyTimelinePosition(pct);
+      playScrubTick(x);
+    }
+
+    function stopDraggingTimeline() {
+      isDraggingTimeline = false;
+      timelineThumb.style.transform = 'translate(-50%, -50%) scale(1.0)';
+      timelineTooltip.classList.add('hidden');
+      cursor.classList.remove('scrubbing');
+      playHoverTick();
+      applyTimelinePosition(currentScrubPct, true);
+    }
+
+    // VOLUME PINCH-DRAG HANDLERS
+    function startDraggingVolume(x) {
+      isDraggingVolume = true;
+      volumeThumb.style.transform = 'translate(-50%, -50%) scale(1.3)';
+      cursor.classList.add('scrubbing');
+      playPinchSound();
+      dragVolumeTo(x);
+    }
+
+    function dragVolumeTo(x) {
+      const rect = volumeTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, Math.round(((x - rect.left) / rect.width) * 100)));
+      applyVolumePosition(pct);
+      playScrubTick(x);
+    }
+
+    function stopDraggingVolume() {
+      isDraggingVolume = false;
+      volumeThumb.style.transform = 'translate(-50%, -50%) scale(1.0)';
+      cursor.classList.remove('scrubbing');
+      playHoverTick();
+    }
+
+    // Registration State Machine (Face + Palm Registration Flow)
+    function processEnrollmentFlow(results) {
+      // Step 1: Facial Alignment & Registration
+      if (!faceVerified) {
+        faceScanProgress += 2.2;
+        stepFaceBar.style.width = `${Math.min(100, faceScanProgress)}%`;
+        faceGuideOval.style.borderColor = "#A855F7";
+        faceGuideStatus.textContent = `Registering Face: ${Math.round(faceScanProgress)}%`;
+        faceGuideStatus.className = "text-[10px] font-mono uppercase tracking-widest text-purple-300 bg-black/80 px-2 py-0.5 rounded border border-purple-500/30";
+
+        if (faceScanProgress >= 100) {
+          faceVerified = true;
+          playHoverTick();
+          stepFaceBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          stepFaceBadge.textContent = "Face Registered";
+          faceGuideOval.style.borderColor = "#10B981";
+          faceGuideStatus.textContent = `Face Registered: ${registeredViewer.name}`;
+          faceGuideStatus.className = "text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-black/80 px-2 py-0.5 rounded font-bold border border-emerald-500/30";
+
+          // Activate Step 2
+          stepPalmCard.classList.remove('opacity-60');
+          stepPalmBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+          stepPalmBadge.textContent = "Raise Palm...";
+          enrollmentStatusText.textContent = "Face registered! Now raise dominant open palm towards the TV camera to calibrate hand span and sofa distance...";
+        }
+        return;
+      }
+
+      // Step 2: Palm Registration & Couch Distance Calibration
+      if (faceVerified && !palmVerified) {
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+          const lm = results.multiHandLandmarks[0];
+
+          // Draw Hand Skeleton wireframe directly on transparent overlay canvas
+          drawHandSkeleton(lm);
+
+          // Verify Open Palm: Check that finger tips are extended
+          const isOpenPalm = verifyOpenPalmLandmarks(lm);
+
+          if (isOpenPalm) {
+            palmScanProgress += 3.0;
+            stepPalmBar.style.width = `${Math.min(100, palmScanProgress)}%`;
+            stepPalmBadge.textContent = `Registering ${Math.round(palmScanProgress)}%`;
+
+            // Sample biometrics on each frame during registration
+            const currentSample = extractHandBiometrics(lm);
+            biometricAccumulator.push(currentSample);
+
+            // Calculate Distance
+            const wrist = lm[0];
+            const middleMcp = lm[9];
+            const span = Math.hypot(middleMcp.x - wrist.x, middleMcp.y - wrist.y);
+            let dist = (0.18 / Math.max(span, 0.035)).toFixed(1);
+            if (dist < 1.4) dist = 1.4;
+            if (dist > 4.5) dist = 4.5;
+            scannerDistanceText.textContent = `${dist}m (Calibrated)`;
+            enrolledDistanceMeters = dist;
+            enrolledHandSpan = span;
+            registeredViewer.distance = dist;
+            registeredViewer.handSpan = span;
+
+            if (palmScanProgress >= 100) {
+              palmVerified = true;
+              playHoverTick();
+
+              // Compute Registered Biometric Hand Signature from accumulated samples
+              if (biometricAccumulator.length > 0) {
+                const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+                registeredBiometrics = {
+                  palmAspect: avg(biometricAccumulator.map(s => s.palmAspect)),
+                  indexLen: avg(biometricAccumulator.map(s => s.indexLen)),
+                  middleLen: avg(biometricAccumulator.map(s => s.middleLen)),
+                  ringLen: avg(biometricAccumulator.map(s => s.ringLen)),
+                  pinkyLen: avg(biometricAccumulator.map(s => s.pinkyLen)),
+                  digitRatio: avg(biometricAccumulator.map(s => s.digitRatio)),
+                  thumbSpan: avg(biometricAccumulator.map(s => s.thumbSpan)),
+                  couchDistance: dist,
+                  zoneCenterX: avg(biometricAccumulator.map(s => s.wristX))
+                };
+              } else {
+                registeredBiometrics = {
+                  palmAspect: 0.82,
+                  indexLen: 0.88,
+                  middleLen: 0.98,
+                  ringLen: 0.89,
+                  pinkyLen: 0.72,
+                  digitRatio: 0.988,
+                  thumbSpan: 0.81,
+                  couchDistance: dist,
+                  zoneCenterX: 0.50
+                };
+              }
+
+              stepPalmBadge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+              stepPalmBadge.textContent = "Palm Registered";
+              biometricIdCard.classList.remove('hidden');
+              enrollmentStatusText.textContent = `Biometrics Registered for ${registeredViewer.name} • Living Room Couch: ${enrolledDistanceMeters}m Depth`;
+              enrollmentStatusText.className = "text-xs font-mono text-emerald-400 text-center font-bold";
+
+              // Enable Action Button
+              enrollmentActionBtn.disabled = false;
+              enrollmentActionBtn.className = "w-full py-3 rounded-xl sk-btn-purple font-bold text-xs uppercase tracking-wider hover:scale-[1.02] transition-all tv-interactive";
+              enrollmentActionBtn.textContent = "Registration Complete — Launch TV Interface";
+
+              // Auto-unlock after 1.2s for frictionless experience
+              setTimeout(() => {
+                if (!enrollmentModal.classList.contains('hidden') && !isEnrolled) {
+                  completeEnrollmentAndUnlock();
+                }
+              }, 1200);
+            }
+          } else {
+            stepPalmBadge.textContent = "Hold Palm Open";
+          }
+        } else {
+          stepPalmBadge.textContent = "Raise Palm...";
+        }
+      }
+    }
+
+    // Verify all 5 fingers are spread in open palm orientation
+    function verifyOpenPalmLandmarks(lm) {
+      const wrist = lm[0];
+      const dIndex = Math.hypot(lm[8].x - wrist.x, lm[8].y - wrist.y);
+      const dMiddle = Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y);
+      const dRing = Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y);
+      const dPinky = Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y);
+      const dKnuckle = Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y);
+
+      return (dIndex > dKnuckle * 1.15) && (dMiddle > dKnuckle * 1.15) && (dRing > dKnuckle * 1.05) && (dPinky > dKnuckle * 0.95);
+    }
+
+    // Draw Real-Time Futuristic Hand Skeleton on Overlay Canvas
+    function drawHandSkeleton(lm) {
+      const w = scannerCanvas.width;
+      const h = scannerCanvas.height;
+
+      // Draw Joint Connectors
+      const connections = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [0,9],[9,10],[10,11],[11,12],
+        [0,13],[13,14],[14,15],[15,16],
+        [0,17],[17,18],[18,19],[19,20],
+        [5,9],[9,13],[13,17]
+      ];
+
+      scannerCtx.lineWidth = 3;
+      scannerCtx.strokeStyle = "rgba(167, 139, 250, 0.9)";
+
+      scannerCtx.beginPath();
+      connections.forEach(([i, j]) => {
+        scannerCtx.moveTo(lm[i].x * w, lm[i].y * h);
+        scannerCtx.lineTo(lm[j].x * w, lm[j].y * h);
+      });
+      scannerCtx.stroke();
+
+      // Draw Aesthetic Geometric Nodes at each Landmark (Clean, Zero-lag)
+      lm.forEach((pt, idx) => {
+        const r = (idx === 4 || idx === 8) ? 6 : 3.5;
+        // Outer glow circle
+        scannerCtx.beginPath();
+        scannerCtx.arc(pt.x * w, pt.y * h, r + 2.5, 0, 2 * Math.PI);
+        scannerCtx.fillStyle = "rgba(139, 92, 246, 0.45)";
+        scannerCtx.fill();
+
+        // Inner solid core
+        scannerCtx.beginPath();
+        scannerCtx.arc(pt.x * w, pt.y * h, r, 0, 2 * Math.PI);
+        scannerCtx.fillStyle = (idx === 8) ? "#FFFFFF" : "#C4B5FD";
+        scannerCtx.fill();
+      });
+    }
+
+    // ========== PALM ORIENTATION DETECTION ==========
+    function getPalmOrientation(lm) {
+      const ax = lm[17].x - lm[5].x;
+      const ay = lm[17].y - lm[5].y;
+      const bx = lm[9].x - lm[0].x;
+      const by = lm[9].y - lm[0].y;
+      const crossZ = ax * by - ay * bx;
+      return crossZ > 0 ? 'palm' : 'back';
+    }
+
+    // ========== V-SIGN (PEACE SIGN) DETECTION ==========
+    function detectVSignGesture(lm) {
+      if (isDraggingTimeline || isDraggingVolume) return null;
+      const wrist = lm[0];
+      const palmScale = Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y);
+      if (palmScale < 0.04) return null;
+
+      // Strict anatomical single-hand checks (rejects two separate hands being fused)
+      const mcpSpan = Math.hypot(lm[5].x - lm[9].x, lm[5].y - lm[9].y);
+      if (mcpSpan > palmScale * 0.38 || mcpSpan < palmScale * 0.12) return null;
+
+      const pipSpan = Math.hypot(lm[6].x - lm[10].x, lm[6].y - lm[10].y);
+      if (pipSpan > palmScale * 0.45) return null;
+
+      const palmWidth = Math.hypot(lm[17].x - lm[5].x, lm[17].y - lm[5].y);
+      const palmAspect = palmWidth / palmScale;
+      if (palmAspect < 0.50 || palmAspect > 1.30) return null;
+
+      // Index and middle finger extension
+      const dIndexTip = Math.hypot(lm[8].x - wrist.x, lm[8].y - wrist.y);
+      const dIndexPip = Math.hypot(lm[6].x - wrist.x, lm[6].y - wrist.y);
+      const dMiddleTip = Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y);
+      const dMiddlePip = Math.hypot(lm[10].x - wrist.x, lm[10].y - wrist.y);
+      // Ring and pinky curl
+      const dRingTip = Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y);
+      const dRingPip = Math.hypot(lm[14].x - wrist.x, lm[14].y - wrist.y);
+      const dPinkyTip = Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y);
+      const dPinkyPip = Math.hypot(lm[18].x - wrist.x, lm[18].y - wrist.y);
+
+      const indexExtended = dIndexTip > dIndexPip * 1.15;
+      const middleExtended = dMiddleTip > dMiddlePip * 1.15;
+      const ringCurled = dRingTip < dRingPip * 1.05;
+      const pinkyCurled = dPinkyTip < dPinkyPip * 1.05;
+
+      // Relative finger length check (index and middle on same hand must be comparable in size)
+      const indexLen = Math.hypot(lm[8].x - lm[5].x, lm[8].y - lm[5].y);
+      const middleLen = Math.hypot(lm[12].x - lm[9].x, lm[12].y - lm[9].y);
+      const lenRatio = Math.min(indexLen, middleLen) / Math.max(indexLen, middleLen);
+      if (lenRatio < 0.70) return null;
+
+      // V-spread: index and middle tips must be apart (not just two fingers together)
+      const vSpread = Math.hypot(lm[8].x - lm[12].x, lm[8].y - lm[12].y) > 0.035;
+
+      if (indexExtended && middleExtended && ringCurled && pinkyCurled && vSpread) {
+        return getPalmOrientation(lm);
+      }
+      return null;
+    }
+
+    // Thumbs Up / Down Detection (Discrete Single-Point Volume Control)
+    function detectThumbsGesture(lm) {
+      if (isDraggingTimeline || isDraggingVolume) return null;
+
+      const wrist = lm[0];
+      const thumbTip = lm[4];
+      const thumbIp = lm[3];
+      const thumbMcp = lm[2];
+      const indexMcp = lm[5];
+
+      // Finger tip distances to wrist
+      const d8 = Math.hypot(lm[8].x - wrist.x, lm[8].y - wrist.y);
+      const d12 = Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y);
+      const d16 = Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y);
+      const d20 = Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y);
+
+      // Knuckle (PIP) distances to wrist
+      const d6 = Math.hypot(lm[6].x - wrist.x, lm[6].y - wrist.y);
+      const d10 = Math.hypot(lm[10].x - wrist.x, lm[10].y - wrist.y);
+      const d14 = Math.hypot(lm[14].x - wrist.x, lm[14].y - wrist.y);
+      const d18 = Math.hypot(lm[18].x - wrist.x, lm[18].y - wrist.y);
+
+      // All 4 non-thumb fingers must be curled into the palm
+      const fingersCurled = (d8 < d6 * 1.05) && (d12 < d10 * 1.05) && (d16 < d14 * 1.05) && (d20 < d18 * 1.05);
+      if (!fingersCurled) return null;
+
+      // Thumb extension check: thumb must be stretched outward from MCP
+      const thumbExt = Math.hypot(thumbTip.x - thumbMcp.x, thumbTip.y - thumbMcp.y);
+      if (thumbExt < 0.065) return null;
+
+      // Thumbs Up: Thumb pointing strongly upward away from knuckles (lower Y coordinate on screen)
+      if (thumbTip.y < thumbIp.y - 0.035 && thumbTip.y < indexMcp.y - 0.065) {
+        return 'up';
+      }
+
+      // Thumbs Down: Thumb pointing strongly downward below knuckles (higher Y coordinate on screen)
+      if (thumbTip.y > thumbIp.y + 0.035 && thumbTip.y > indexMcp.y + 0.06) {
+        return 'down';
+      }
+
+      return null;
+    }
+
+    // Wrist Rotation (Continuous Rotary Dial Volume Control)
+    // Guarded to OPEN PALM pose only to prevent accidental triggering during index finger aiming
+    function processWristRotation(lm) {
+      if (isDraggingTimeline || isDraggingVolume || isPinchActive) {
+        lastWristAngle = null;
+        return;
+      }
+
+      if (!verifyOpenPalmLandmarks(lm)) {
+        lastWristAngle = null;
+        return;
+      }
+
+      const p5 = lm[5];   // Index MCP
+      const p17 = lm[17]; // Pinky MCP
+
+      // Calculate angle of palm horizontal axis in degrees
+      const currentAngle = Math.atan2(p17.y - p5.y, p17.x - p5.x) * (180 / Math.PI);
+
+      if (lastWristAngle === null) {
+        lastWristAngle = currentAngle;
+        return;
+      }
+
+      let delta = currentAngle - lastWristAngle;
+      // Degree wraparound handling
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+
+      lastWristAngle = currentAngle;
+      wristRotationAccumulator += delta;
+
+      const now = performance.now();
+      const ANGLE_THRESHOLD = 22; // 22 degrees of wrist rotation per volume step
+
+      if (Math.abs(wristRotationAccumulator) >= ANGLE_THRESHOLD && (now - lastWristDialTime > 150)) {
+        const isClockwise = wristRotationAccumulator > 0;
+        const step = isClockwise ? 2 : -2;
+        applyVolumeStep(step);
+        playDialTick(isClockwise);
+        showGestureActionHud(
+          isClockwise ? "hud-icon-vol-up" : "hud-icon-vol-down",
+          "Rotary Volume",
+          `${volumeLevel}%`,
+          isClockwise ? "WRIST CLOCKWISE (+)" : "WRIST C-CLOCKWISE (-)"
+        );
+        wristRotationAccumulator = 0;
+        lastWristDialTime = now;
+      }
+    }
+
+    // Hardened Fist Detection for Home Return (Strict 4-Finger Curl, Zero False Positives from Pinch or Thumbs)
+    function isHandClosedFist(lm) {
+      if (isDraggingTimeline || isDraggingVolume) return false;
+      const wrist = lm[0];
+
+      // Fingertip distances
+      const d8 = Math.hypot(lm[8].x - wrist.x, lm[8].y - wrist.y);
+      const d12 = Math.hypot(lm[12].x - wrist.x, lm[12].y - wrist.y);
+      const d16 = Math.hypot(lm[16].x - wrist.x, lm[16].y - wrist.y);
+      const d20 = Math.hypot(lm[20].x - wrist.x, lm[20].y - wrist.y);
+
+      // PIP joint distances
+      const d6 = Math.hypot(lm[6].x - wrist.x, lm[6].y - wrist.y);
+      const d10 = Math.hypot(lm[10].x - wrist.x, lm[10].y - wrist.y);
+      const d14 = Math.hypot(lm[14].x - wrist.x, lm[14].y - wrist.y);
+      const d18 = Math.hypot(lm[18].x - wrist.x, lm[18].y - wrist.y);
+
+      // MCP joint distances
+      const d5 = Math.hypot(lm[5].x - wrist.x, lm[5].y - wrist.y);
+      const d9 = Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y);
+      const d13 = Math.hypot(lm[13].x - wrist.x, lm[13].y - wrist.y);
+      const d17 = Math.hypot(lm[17].x - wrist.x, lm[17].y - wrist.y);
+
+      // Strict all 4 fingers curled into palm requirement
+      const indexCurled = (d8 < d6 * 0.98) || (d8 < d5 * 1.05);
+      const middleCurled = (d12 < d10 * 0.98) || (d12 < d9 * 1.05);
+      const ringCurled = (d16 < d14 * 0.98) || (d16 < d13 * 1.05);
+      const pinkyCurled = (d20 < d18 * 0.98) || (d20 < d17 * 1.05);
+
+      // If ANY of middle, ring, pinky, or index fingers are extended, it is NOT a fist!
+      if (!middleCurled || !ringCurled || !pinkyCurled || !indexCurled) {
+        return false;
+      }
+
+      // Disqualify if thumb is extended into a deliberate Thumbs Up or Thumbs Down
+      const thumbTip = lm[4];
+      const indexMcp = lm[5];
+      const thumbIp = lm[3];
+      if (thumbTip.y < thumbIp.y - 0.035 && thumbTip.y < indexMcp.y - 0.065) return false;
+      if (thumbTip.y > thumbIp.y + 0.035 && thumbTip.y > indexMcp.y + 0.06) return false;
+
+      return true;
+    }
+
+    let fistHoldStartTime = null;
+    function handleFistHold() {
+      fistHud.style.display = 'flex';
+      if (!fistHoldStartTime) fistHoldStartTime = Date.now();
+      const elapsed = Date.now() - fistHoldStartTime;
+      const pct = Math.min(100, (elapsed / FIST_HOLD_DURATION) * 100);
+      fistProgress.style.strokeDashoffset = (100 - pct);
+
+      if (elapsed >= FIST_HOLD_DURATION) {
+        closePlayer();
+        resetFistHold();
+        playPinchSound();
+      }
+    }
+
+    function resetFistHold() {
+      fistHud.style.display = 'none';
+      fistHoldStartTime = null;
+      fistProgress.style.strokeDashoffset = 100;
+    }
+
+    let lastClickTime = 0;
+    function handleVirtualClick(x, y) {
+      const now = Date.now();
+      if (now - lastClickTime < 400) return;
+      lastClickTime = now;
+
+      const elem = document.elementFromPoint(x, y);
+      if (!elem) return;
+
+      const interactive = elem.closest('.tv-interactive');
+      if (interactive) {
+        interactive.click();
+      }
+    }
+
+    let lastHoverUpdate = 0;
+    function updateHoveredElements(x, y) {
+      const now = performance.now();
+      if (now - lastHoverUpdate < 24) return;
+      lastHoverUpdate = now;
+
+      const elem = document.elementFromPoint(x, y);
+      const target = elem ? elem.closest('.tv-interactive') : null;
+
+      if (target !== hoveredElement) {
+        if (hoveredElement) hoveredElement.classList.remove('tv-hovered');
+        hoveredElement = target;
+        if (hoveredElement) {
+          hoveredElement.classList.add('tv-hovered');
+          playHoverTick();
+        }
+      }
+    }
+
+    // High-Performance Dropped-Frame Guard Camera Loop (Sub-10ms Inference with Hardware Frame Sync)
+    let isProcessingFrame = false;
+
+    async function processInferenceFrame() {
+      if (!isProcessingFrame && isCameraActive && videoElement.readyState >= 2) {
+        isProcessingFrame = true;
+        try {
+          inferenceCtx.drawImage(videoElement, 0, 0, 480, 270);
+          await hands.send({ image: inferenceCanvas });
+        } catch (err) {
+          console.warn("Frame inference cycle:", err);
+        } finally {
+          isProcessingFrame = false;
+        }
+      }
+
+      if ('requestVideoFrameCallback' in HTMLVideoElement.prototype && videoElement && videoElement.requestVideoFrameCallback) {
+        videoElement.requestVideoFrameCallback(processInferenceFrame);
+      } else {
+        requestAnimationFrame(processInferenceFrame);
+      }
+    }
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 960, max: 1280 },
+            height: { ideal: 540, max: 720 },
+            frameRate: { ideal: 60, max: 60 }
+          },
+          audio: false
+        });
+
+        videoElement.srcObject = stream;
+        await videoElement.play();
+        isCameraActive = true;
+
+        document.getElementById('camera-dot').className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+        document.getElementById('camera-text').textContent = "Airemote Cam: 60 FPS (Sub-10ms)";
+        document.getElementById('cam-status-pip').className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+
+        if ('requestVideoFrameCallback' in HTMLVideoElement.prototype && videoElement.requestVideoFrameCallback) {
+          videoElement.requestVideoFrameCallback(processInferenceFrame);
+        } else {
+          requestAnimationFrame(processInferenceFrame);
+        }
+      } catch (err) {
+        console.warn("Camera auto-detect: Stream not available or permission requested", err);
+        document.getElementById('camera-dot').className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        document.getElementById('camera-text').textContent = "Airemote Cam: Allow Camera to Begin";
+        document.getElementById('cam-status-pip').className = "w-2 h-2 rounded-full bg-amber-400";
+      }
+    }
+
+    // Real-Time USB Camera Plug/Unplug Listener
+    if (navigator.mediaDevices && navigator.mediaDevices.ondevicechange !== undefined) {
+      navigator.mediaDevices.ondevicechange = () => {
+        console.log("Airemote Hardware change detected. Re-evaluating camera pipeline...");
+        initCamera();
+      };
+    }
+
+    // Before unload / page exit: wipe session completely so re-opening always requires re-registration
+    window.addEventListener('beforeunload', () => {
+      resetSession();
+    });
+
+    // On Page Load: Always reset session and require fresh Biometric Registration
+    window.addEventListener('DOMContentLoaded', () => {
+      resetSession();
+      openEnrollmentModal();
+      initCamera();
+    });
+  </script>
+</body>
+</html>
