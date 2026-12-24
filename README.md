@@ -7,6 +7,14 @@
 
 Airemote is a gesture-based remote control prototype for Android and TV interfaces. It uses camera-based hand landmarks to recognize gestures, move a cursor, and map hand poses to actions. The repository also includes a browser demonstration and project information pages.
 
+## Project status
+
+- **Software demo** — A working demonstration is available in the repository.
+- **TV app** — Development and fixes are ongoing. Some features remain incomplete.
+- **Purpose-built webcam** — The startup concept includes a custom camera designed for the Airemote experience. A hardware prototype has not yet been built. The current software uses available cameras for development and demonstration.
+
+The custom hardware is a planned part of the project. Its design and capabilities are still being developed.
+
 ## Features
 
 - Camera analysis with CameraX and MediaPipe Hand Landmarker
