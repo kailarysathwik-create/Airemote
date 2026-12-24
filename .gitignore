@@ -3,6 +3,9 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/LICENSE
+!/CONTRIBUTING.md
+!/SECURITY.md
 !/app/
 !/gradle/
 !/gradlew

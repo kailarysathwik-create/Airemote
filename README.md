@@ -1,5 +1,10 @@
 # Airemote
 
+[![Android build](https://github.com/kailarysathwik-create/Airemote/actions/workflows/android.yml/badge.svg)](https://github.com/kailarysathwik-create/Airemote/actions/workflows/android.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+<img src="app/src/main/res/drawable/airemote_logo.png" alt="Airemote logo" width="96">
+
 Airemote is a gesture-based remote control prototype for Android and TV interfaces. It uses camera-based hand landmarks to recognize gestures, move a cursor, and map hand poses to actions. The repository also includes a browser demonstration and project information pages.
 
 ## Features
@@ -10,6 +15,12 @@ Airemote is a gesture-based remote control prototype for Android and TV interfac
 - Android TV-style interface, settings, and gesture feedback
 - Local network discovery, WebSocket messaging, and pairing components
 - Android accessibility service for supported system actions
+
+## How it works
+
+CameraX supplies frames to MediaPipe Hand Landmarker. The gesture state machine evaluates the landmarks and the cursor engine smooths pointer movement. The TV view model handles local actions, while network components provide a separate pairing and command path.
+
+The browser demo is available by serving `www` locally. Device behavior depends on camera placement, lighting, and Android accessibility support.
 
 ## Project structure
 
@@ -59,7 +70,15 @@ The Android entry point currently opens the TV interface and settings. Phone rem
 
 ## Repository notes
 
-Local SDK paths, build outputs, APKs, caches, personal photos, and separate concept materials are excluded by `.gitignore`. The website profile photo is optional and excluded by default. The tracked app and website use system fonts. Original local font files are excluded because their redistribution rights have not been verified. Review website personal details and the rights to model assets and branding before distribution. No project license has been selected yet.
+Local SDK paths, build outputs, APKs, caches, personal photos, and separate concept materials are excluded by `.gitignore`. The tracked app and website use system fonts. Original local font files are excluded because their redistribution rights have not been verified. Third-party dependencies and model assets remain subject to their respective terms.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution guidance. Read [SECURITY.md](SECURITY.md) before using network pairing or reporting a vulnerability.
+
+## License
+
+Original project code is available under the [MIT license](LICENSE).
 
 ## GitHub repository description
 

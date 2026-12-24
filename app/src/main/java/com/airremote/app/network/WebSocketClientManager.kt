@@ -35,8 +35,6 @@ class WebSocketClientManager {
 
         client = object : WebSocketClient(uri) {
             override fun onOpen(handshakedata: ServerHandshake?) {
-                _connectionState.value = ConnectionState.CONNECTED
-
                 // Send Pair Request packet
                 val pairPacket = NetworkPacket(
                     type = RemoteCommandProtocol.PACKET_PAIR_REQUEST,
@@ -51,7 +49,9 @@ class WebSocketClientManager {
                 if (message == null) return
                 val packet = RemoteCommandProtocol.deserializePacket(message) ?: return
 
-                if (packet.type == RemoteCommandProtocol.PACKET_HEARTBEAT) {
+                if (packet.type == RemoteCommandProtocol.PACKET_PAIR_RESPONSE) {
+                    _connectionState.value = ConnectionState.CONNECTED
+                } else if (packet.type == RemoteCommandProtocol.PACKET_HEARTBEAT) {
                     _latencyMs.value = System.currentTimeMillis() - lastPingTime
                 }
             }

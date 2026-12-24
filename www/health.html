@@ -139,7 +139,7 @@
         } catch(e) { return { ok: false }; }
       } },
       { id: 'local-assets-logo', name: 'Local Branding & Graphic Assets', desc: 'public/logo.png high-resolution spatial logo', check: async () => testUrl('public/logo.png') },
-      { id: 'local-assets-font', name: 'Typography Engine (Elgina Font)', desc: 'public/elgina.otf spatial display font package', check: async () => testUrl('public/elgina.otf') },
+      { id: 'system-font', name: 'System Typography', desc: 'Browser sans-serif font support', check: async () => !!(document.fonts && document.fonts.check('16px sans-serif')) },
       { id: 'browser-webrtc', name: 'Browser WebRTC & Camera API', desc: 'navigator.mediaDevices.getUserMedia capability check', check: async () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) }
     ];
 

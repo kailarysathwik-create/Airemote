@@ -37,7 +37,7 @@ class WebSocketServerManager(
 
             when (packet.type) {
                 RemoteCommandProtocol.PACKET_PAIR_REQUEST -> {
-                    if (packet.pin == expectedPin || expectedPin.isBlank()) {
+                    if (PairingPolicy.acceptsPin(expectedPin, packet.pin)) {
                         val session = DeviceSession(
                             deviceId = packet.deviceId,
                             deviceName = packet.deviceName,
@@ -52,7 +52,7 @@ class WebSocketServerManager(
                             type = RemoteCommandProtocol.PACKET_PAIR_RESPONSE,
                             deviceId = "TV_SERVER",
                             deviceName = "Android TV",
-                            pin = expectedPin
+                            pin = null
                         )
                         conn.send(RemoteCommandProtocol.serializePacket(ack))
                     } else {
@@ -60,9 +60,11 @@ class WebSocketServerManager(
                     }
                 }
                 RemoteCommandProtocol.PACKET_COMMAND -> {
+                    if (!PairingPolicy.canSendCommand(deviceMap, conn)) return
                     packet.command?.let { onCommandReceived(it) }
                 }
                 RemoteCommandProtocol.PACKET_HEARTBEAT -> {
+                    if (!deviceMap.containsKey(conn)) return
                     conn.send(message) // Echo back heartbeat
                 }
             }
