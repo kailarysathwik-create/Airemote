@@ -102,7 +102,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
 
     // QR Code Generation & Scanning (ZXing)
-    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.zxing:core:3.6.0")
 
     // Room Database
     val roomVersion = "2.6.1"
