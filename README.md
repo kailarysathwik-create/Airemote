@@ -26,6 +26,12 @@ Airemote is a gesture-based remote control prototype for Android and TV interfac
 
 Camera access is optional. The browser may need internet access to load the tracking libraries.
 
+## Early hands-on feedback
+
+The project was developed privately for about a year before its public GitHub release. During a college demonstration, 12 participants tried the working demo hands-on. The demonstration received positive informal feedback. A structured usability study and broader adoption data are still outstanding.
+
+If you try the demo, you can share your experience through [GitHub Issues](https://github.com/kailarysathwik-create/Airemote/issues/new/choose). Please include your browser, device, and any reproducible observations. Avoid sharing camera images or personal information.
+
 ## Project status
 
 - **Software demo** — A working demonstration is available in the repository.
